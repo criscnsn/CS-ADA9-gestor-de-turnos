@@ -3,6 +3,7 @@
 -- Nota: Ejecutar PRAGMA foreign_keys = ON al abrir cada conexión.
 
 PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
 
 BEGIN;
 
