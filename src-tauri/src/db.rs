@@ -16,6 +16,54 @@ pub const INITIAL_SCHEMA_SQL: &str = include_str!("../migrations/001_initial.sql
 /// Nombre por defecto del archivo de base de datos dentro de `app_data_dir`.
 pub const DEFAULT_DB_FILENAME: &str = "sgt.db";
 
+/// Error de comprobación física o referencial de SQLite.
+#[derive(Debug)]
+pub enum ErrorIntegridad {
+    /// SQLite no pudo completar la comprobación.
+    Sqlite(rusqlite::Error),
+    /// La comprobación encontró datos dañados o referencias inválidas.
+    Corrupta(String),
+}
+
+/// Configura únicamente opciones de conexión que no cambian el modo de journal.
+///
+/// # Errors
+/// Devuelve errores al configurar la conexión.
+pub fn configurar_pragmas_lectura(conn: &Connection) -> Result<(), rusqlite::Error> {
+    conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;")
+}
+
+/// Comprueba la integridad física y las claves foráneas antes de activar WAL.
+///
+/// # Errors
+/// Distingue resultados corruptos de errores al ejecutar las consultas SQLite.
+pub fn verificar_integridad_fisica(conn: &Connection) -> Result<(), ErrorIntegridad> {
+    let mut stmt = conn
+        .prepare("PRAGMA integrity_check")
+        .map_err(ErrorIntegridad::Sqlite)?;
+    let mut filas = stmt.query([]).map_err(ErrorIntegridad::Sqlite)?;
+    let primera = filas.next().map_err(ErrorIntegridad::Sqlite)?;
+    let valor: Option<String> = primera
+        .map(|fila| fila.get(0))
+        .transpose()
+        .map_err(ErrorIntegridad::Sqlite)?;
+    if valor.as_deref() != Some("ok") || filas.next().map_err(ErrorIntegridad::Sqlite)?.is_some() {
+        return Err(ErrorIntegridad::Corrupta(format!(
+            "integrity_check: {valor:?}"
+        )));
+    }
+    let mut stmt = conn
+        .prepare("PRAGMA foreign_key_check")
+        .map_err(ErrorIntegridad::Sqlite)?;
+    let mut filas = stmt.query([]).map_err(ErrorIntegridad::Sqlite)?;
+    if filas.next().map_err(ErrorIntegridad::Sqlite)?.is_some() {
+        return Err(ErrorIntegridad::Corrupta(
+            "Violación de clave foránea".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Configura los `PRAGMA`s obligatorios de sesión en una conexión SQLite.
 ///
 /// Debe ejecutarse fuera de cualquier transacción activa para garantizar que
@@ -38,6 +86,18 @@ pub fn inicializar_esquema(conn: &Connection) -> Result<(), rusqlite::Error> {
 /// Abre (o crea) la base de datos SQLite en `ruta`, creando directorios padres
 /// si aún no existen, y asegura que el esquema inicial esté aplicado.
 pub fn abrir_conexion(ruta: impl AsRef<Path>) -> Result<Connection, rusqlite::Error> {
+    let conn = abrir_conexion_configurada(ruta)?;
+    inicializar_esquema(&conn)?;
+    Ok(conn)
+}
+
+/// Abre y configura una conexión sin aplicar el esquema ni insertar semillas.
+///
+/// Permite validar una base existente antes de cualquier inicialización.
+///
+/// # Errors
+/// Devuelve el error de creación del directorio, apertura o configuración.
+pub fn abrir_conexion_configurada(ruta: impl AsRef<Path>) -> Result<Connection, rusqlite::Error> {
     let ruta = ruta.as_ref();
     if let Some(padre) = ruta.parent()
         && !padre.as_os_str().is_empty()
@@ -55,7 +115,7 @@ pub fn abrir_conexion(ruta: impl AsRef<Path>) -> Result<Connection, rusqlite::Er
     }
 
     let conn = Connection::open(ruta)?;
-    inicializar_esquema(&conn)?;
+    configurar_pragmas(&conn)?;
     Ok(conn)
 }
 
