@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { createMockSgtClient } from "../services/mockSgtClient";
+import { fraseDeTurno } from "./conversaciones";
 import { VentanillaPage } from "./VentanillaPage";
 import { SgtProvider } from "../state/SgtProvider";
 
@@ -48,19 +49,19 @@ describe("VentanillaPage — Vista Cajero (#09)", () => {
     expect(screen.getByTestId("cola-fifo-vacia")).toBeTruthy();
   });
 
-  it("permite registrar turnos, alternar entre V01–V03, asignar en orden estricto FIFO y finalizar atención (CV-01, CV-04)", async () => {
+  it("recibe los turnos sacados en la Vista Cliente, alterna V01–V03, asigna en orden estricto FIFO y finaliza atención (CV-01, CV-04)", async () => {
     const client = crearClienteDeterminista();
     render(<App client={client} initialSearch="?vista=cajero" />);
 
     await waitFor(() => expect(screen.getByRole("heading", { name: "Vista Cajero" })).toBeTruthy());
 
-    // Registrar T-0001, T-0002 y T-0003 desde la propia interfaz (RNF-U01)
-    const btnRegistrar = screen.getByRole("button", { name: "Registrar turno" });
-    fireEvent.click(btnRegistrar);
-    await waitFor(() => expect(screen.getByText("T-0001")).toBeTruthy());
-    fireEvent.click(btnRegistrar);
-    await waitFor(() => expect(screen.getByText("T-0002")).toBeTruthy());
-    fireEvent.click(btnRegistrar);
+    // El cajero no registra turnos: llegan desde la Vista Cliente ("Sacar turno").
+    expect(screen.queryByRole("button", { name: "Registrar turno" })).toBeNull();
+    await act(async () => {
+      await client.registrar_turno(); // T-0001
+      await client.registrar_turno(); // T-0002
+      await client.registrar_turno(); // T-0003
+    });
     await waitFor(() => expect(screen.getByText("T-0003")).toBeTruthy());
 
     const listaFifo = screen.getByTestId("lista-fila-fifo");
@@ -305,5 +306,55 @@ describe("VentanillaPage — Vista Cajero (#09)", () => {
     // El input conserva el texto para permitir corrección y V01 sigue atendiendo T-0001
     expect(inputId.value).toBe("T-0001");
     expect(screen.getByTestId("selector-ventanilla-V01").textContent).toContain("T-0001");
+  });
+
+  it("el cliente en cabina dice su frase; Aprobado y No aprobado sellan y finalizan la atención", async () => {
+    const client = crearClienteDeterminista();
+    const spyFinalizar = vi.spyOn(client, "finalizar_atencion");
+    const spyCancelar = vi.spyOn(client, "cancelar_turno");
+    render(<App client={client} initialSearch="?vista=cajero" />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Vista Cajero" })).toBeTruthy());
+
+    // Sin cliente en cabina no hay diálogo ni se puede sellar.
+    expect(screen.queryByTestId("dialogo-cliente")).toBeNull();
+    expect(screen.getByRole("button", { name: "Aprobado" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "No aprobado" }).hasAttribute("disabled")).toBe(true);
+
+    await act(async () => {
+      await client.registrar_turno(); // T-0001
+      await client.registrar_turno(); // T-0002
+    });
+    fireEvent.click(screen.getByTestId("selector-ventanilla-V01"));
+    fireEvent.click(screen.getByRole("button", { name: "Asignar siguiente" }));
+
+    const dialogo = await screen.findByTestId("dialogo-cliente");
+    expect(dialogo.textContent).toContain("T-0001 dice:");
+    expect(dialogo.textContent).toContain(fraseDeTurno(1));
+
+    // Aprobado: cae el sello, se bloquea volver a finalizar y luego T-0001 queda ATENDIDO.
+    fireEvent.click(screen.getByRole("button", { name: "Aprobado" }));
+    expect(screen.getByTestId("sello-veredicto").textContent).toBe("APROBADO");
+    expect(screen.getByRole("button", { name: "Finalizar" }).hasAttribute("disabled")).toBe(true);
+    await waitFor(() => expect(screen.queryByTestId("sello-veredicto")).toBeNull());
+    expect(spyFinalizar).toHaveBeenCalledWith({ ventanillaId: "V01" });
+
+    // No aprobado: también finaliza (un turno en atención no se puede cancelar, CV-06).
+    fireEvent.click(screen.getByRole("button", { name: "Asignar siguiente" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("dialogo-cliente").textContent).toContain("T-0002"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "No aprobado" }));
+    expect(screen.getByTestId("sello-veredicto").textContent).toBe("NO APROBADO");
+    await waitFor(() => expect(screen.queryByTestId("sello-veredicto")).toBeNull());
+    expect(spyFinalizar).toHaveBeenCalledTimes(2);
+    expect(spyCancelar).not.toHaveBeenCalled();
+
+    // El historial muestra los estados del contrato, sin columna de sello.
+    fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+    for (const id of ["T-0001", "T-0002"]) {
+      const fila = screen.getByTestId(`fila-historial-${id}`);
+      expect(fila.textContent).toContain("Atendido");
+      expect(fila.textContent).not.toContain("APROBADO");
+    }
   });
 });

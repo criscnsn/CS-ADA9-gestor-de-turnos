@@ -4,12 +4,31 @@ import spriteUser1 from "../assets/sprites/user-1.png";
 import spriteUser2 from "../assets/sprites/user-2.png";
 import spriteUser3 from "../assets/sprites/user-3.png";
 import spriteUser4 from "../assets/sprites/user-4.png";
+import spriteSelloAprobado from "../assets/sprites/sello-aprobado.png";
+import spriteSelloRechazado from "../assets/sprites/sello-rechazado.png";
 import { ConfirmacionModal } from "../components/ConfirmacionModal";
 import { EstadoBadge } from "../components/EstadoBadge";
+import { animacionesPermitidas } from "../components/useTransicionPixeles";
 import { VentanillaLayout } from "../layouts/VentanillaLayout";
 import type { SeccionCajero } from "../layouts/VentanillaLayout";
 import { useSgt } from "../state/sgtContext";
 import type { EstadoTurno, Turno, Ventanilla, VentanillaId } from "../types/sgt";
+import { fraseDeTurno } from "./conversaciones";
+
+/**
+ * Decisión del cajero sobre el cliente en cabina. Los dos veredictos finalizan la atención
+ * (EN_ATENCION → ATENDIDO): los requisitos no permiten cancelar un turno en atención
+ * (RF-08, RN-07, CV-06), así que "No aprobado" solo cambia el sello.
+ */
+type Veredicto = "aprobado" | "rechazado";
+
+/** Tiempo que el sello queda a la vista antes de finalizar (incluye su animación de 320 ms). */
+export const SELLO_MS = 900;
+
+const SELLOS: Record<Veredicto, { texto: string; sprite: string }> = {
+  aprobado: { texto: "APROBADO", sprite: spriteSelloAprobado },
+  rechazado: { texto: "NO APROBADO", sprite: spriteSelloRechazado },
+};
 
 type FiltroHistorial = "TODOS" | EstadoTurno;
 
@@ -89,7 +108,6 @@ export function VentanillaPage() {
   const {
     estado,
     operando,
-    registrarTurno,
     asignarSiguiente,
     finalizarAtencion,
     cancelarTurno,
@@ -102,6 +120,9 @@ export function VentanillaPage() {
   const [editandoInput, setEditandoInput] = useState<boolean>(false);
   const [turnoPendienteCancelar, setTurnoPendienteCancelar] = useState<string | null>(null);
   const [filtroHistorial, setFiltroHistorial] = useState<FiltroHistorial>("TODOS");
+  const [sello, setSello] = useState<{ veredicto: Veredicto; ventanillaId: VentanillaId } | null>(
+    null,
+  );
 
   const filaEspera = useMemo(
     () => [...(estado?.filaEspera ?? [])].sort((a, b) => a.secuencia - b.secuencia),
@@ -155,6 +176,19 @@ export function VentanillaPage() {
   const turnoEnCabina = ventanillaActiva.turnoActualId
     ? (mapaTurnosPorId.get(ventanillaActiva.turnoActualId) ?? null)
     : null;
+  const selloEnCabina = sello?.ventanillaId === ventanillaActiva.id ? sello : null;
+
+  // Cae el sello, se deja ver un momento y luego se finaliza la atención como con "Finalizar".
+  const sellar = (veredicto: Veredicto) => {
+    const ventanillaId = ventanillaActiva.id;
+    setSello({ veredicto, ventanillaId });
+    window.setTimeout(
+      () => {
+        void finalizarAtencion(ventanillaId).finally(() => setSello(null));
+      },
+      animacionesPermitidas() ? SELLO_MS : 0,
+    );
+  };
 
   const puedeAsignar =
     !operando &&
@@ -162,7 +196,8 @@ export function VentanillaPage() {
     ventanillaActiva.turnoActualId === null &&
     filaEspera.length > 0;
 
-  const puedeFinalizar = !operando && ventanillaActiva.turnoActualId !== null;
+  // Mientras cae un sello no se puede finalizar otra vez (ya hay una finalización en camino).
+  const puedeFinalizar = !operando && sello === null && ventanillaActiva.turnoActualId !== null;
 
   const motivoBloqueoInhabilitar = obtenerMotivoBloqueoInhabilitar(
     ventanillaActiva,
@@ -201,9 +236,6 @@ export function VentanillaPage() {
       totalHistorial={historialOrdenado.length}
       operando={operando}
       editando={editandoInput || turnoPendienteCancelar !== null}
-      onRegistrarTurno={async () => {
-        await registrarTurno();
-      }}
     >
       {seccionActiva === "operacion" ? (
         <div className="sgt-cajero__mostrador-grid">
@@ -380,6 +412,36 @@ export function VentanillaPage() {
                   )}
                 </div>
 
+                {turnoEnCabina && (
+                  <blockquote className="sgt-cajero__dialogo" data-testid="dialogo-cliente">
+                    <p className="sgt-cajero__dialogo-quien">{turnoEnCabina.id} dice:</p>
+                    <p className="sgt-cajero__dialogo-frase">
+                      “{fraseDeTurno(turnoEnCabina.secuencia)}”
+                    </p>
+                  </blockquote>
+                )}
+
+                <div className="sgt-cajero__veredicto" role="group" aria-label="Veredicto">
+                  <button
+                    type="button"
+                    className="sgt-btn sgt-btn--primario sgt-cajero__btn-veredicto"
+                    disabled={!puedeFinalizar}
+                    onClick={() => sellar("aprobado")}
+                  >
+                    <img src={spriteSelloAprobado} alt="" width={25} height={25} />
+                    Aprobado
+                  </button>
+                  <button
+                    type="button"
+                    className="sgt-btn sgt-btn--peligro sgt-cajero__btn-veredicto"
+                    disabled={!puedeFinalizar}
+                    onClick={() => sellar("rechazado")}
+                  >
+                    <img src={spriteSelloRechazado} alt="" width={25} height={25} />
+                    No aprobado
+                  </button>
+                </div>
+
                 <p className="sgt-cajero__expediente-pie">
                   {ventanillaActiva.turnoActualId
                     ? `Atendiendo a ${ventanillaActiva.turnoActualId} en ventanilla ${ventanillaActiva.id}.`
@@ -389,6 +451,22 @@ export function VentanillaPage() {
                         : "Sin turnos pendientes en la fila de espera."
                       : `Persiana cerrada en ${ventanillaActiva.id} (RF-13). Habilítala para recibir turnos.`}
                 </p>
+
+                {selloEnCabina && (
+                  <div
+                    className={`sgt-cajero__sello-veredicto sgt-cajero__sello-veredicto--${selloEnCabina.veredicto}`}
+                    role="status"
+                    data-testid="sello-veredicto"
+                  >
+                    <img
+                      src={SELLOS[selloEnCabina.veredicto].sprite}
+                      alt=""
+                      width={50}
+                      height={50}
+                    />
+                    {SELLOS[selloEnCabina.veredicto].texto}
+                  </div>
+                )}
               </div>
             </section>
 

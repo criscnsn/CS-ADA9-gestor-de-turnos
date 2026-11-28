@@ -15,7 +15,6 @@ export interface VentanillaLayoutProps {
   totalHistorial: number;
   operando: boolean;
   editando?: boolean;
-  onRegistrarTurno: () => void | Promise<void>;
   children: ReactNode;
 }
 
@@ -31,7 +30,6 @@ export function VentanillaLayout({
   totalHistorial,
   operando,
   editando = false,
-  onRegistrarTurno,
   children,
 }: VentanillaLayoutProps) {
   const clasesRaiz = [
@@ -105,17 +103,7 @@ export function VentanillaLayout({
         </div>
 
         <div className="sgt-cajero__barra-derecha">
-          <button
-            type="button"
-            className="sgt-btn sgt-btn--primario sgt-cajero__btn-compacto"
-            disabled={operando}
-            onClick={() => {
-              void onRegistrarTurno();
-            }}
-          >
-            Registrar turno
-          </button>
-
+          {/* El cajero no registra turnos: eso es "Sacar turno" en la Vista Cliente. */}
           <span
             className="sgt-cajero__badge-total"
             title="Total de turnos registrados"
