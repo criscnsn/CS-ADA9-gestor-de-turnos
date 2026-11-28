@@ -1,10 +1,6 @@
 :root {
-  font-family:
-    "IBM Plex Sans",
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  /* Una sola tipografía en toda la app: la misma monoespaciada de títulos, botones y badges. */
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
   font-size: 16px;
   line-height: 1.5;
   color: #1f1d1a;
@@ -21,6 +17,10 @@ body {
   min-height: 100vh;
   background-color: #d7cebc;
   color: #1f1d1a;
+  /* Cursor propio en toda la app; el punto activo (8, 4) es la punta del dedo. */
+  cursor:
+    url("../assets/cursor.png") 8 4,
+    auto;
 }
 
 .sgt-app {
@@ -72,11 +72,15 @@ body {
 
 /* Botones sólidos de estilo utilitario / escritorio */
 .sgt-btn {
+  --sgt-btn-relleno: #dfd5c0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  border-radius: 2px;
+  border-radius: 0;
   border: 2px solid #1f1d1a;
   padding: 0.55rem 1rem;
   font-size: 0.92rem;
@@ -84,11 +88,31 @@ body {
   font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  cursor: pointer;
+  cursor:
+    url("../assets/cursor.png") 8 4,
+    pointer;
   box-shadow: 2px 2px 0 #1f1d1a;
   transition:
     background-color 0.12s ease,
     transform 0.08s ease;
+}
+
+/* Efecto fill: el color de hover se desliza de izquierda a derecha detrás del texto,
+   sin cambiar la forma del botón (esquinas rectas, borde y sombra dura). */
+.sgt-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--sgt-btn-relleno);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.sgt-btn:hover:not(:disabled)::before,
+.sgt-btn:focus-visible:not(:disabled)::before {
+  transform: scaleX(1);
 }
 
 .sgt-btn:active:not(:disabled) {
@@ -105,42 +129,30 @@ body {
 }
 
 .sgt-btn--primario {
+  --sgt-btn-relleno: #1e3d26;
   background-color: #2f5d3a;
   color: #f7f1e3;
 }
 
-.sgt-btn--primario:hover:not(:disabled) {
-  background-color: #24492d;
-}
-
 .sgt-btn--secundario {
+  --sgt-btn-relleno: #d4c8ae;
   background-color: #ede5d4;
   color: #1f1d1a;
 }
 
-.sgt-btn--secundario:hover:not(:disabled) {
-  background-color: #dfd5c0;
-}
-
 .sgt-btn--peligro {
+  --sgt-btn-relleno: #5e1c15;
   background-color: #8c2d23;
   color: #f7f1e3;
 }
 
-.sgt-btn--peligro:hover:not(:disabled) {
-  background-color: #6f221a;
-}
-
 .sgt-btn--texto {
+  --sgt-btn-relleno: #d4c8ae;
   background-color: #ede5d4;
   color: #1f1d1a;
   border-color: #1f1d1a;
   padding: 0.3rem 0.65rem;
   font-size: 0.8rem;
-}
-
-.sgt-btn--texto:hover:not(:disabled) {
-  background-color: #dfd5c0;
 }
 
 /* Etiquetas de estado tipo sello rectangular sólido (sin pills ni pasteles, RNF-U03) */
@@ -365,4 +377,1566 @@ body {
   background-color: #e5dcc9;
   border: 2px solid #1f1d1a;
   border-radius: 0;
+}
+
+/* ===================== Vista Cliente (#10) ===================== */
+/* Sala con ventanillas, fila con postes en zigzag, sillas y panel "Tu turno". */
+.vc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.vc-panel {
+  background-color: #f2ebdc;
+  border: 2px solid #1f1d1a;
+  border-radius: 2px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 4px 4px 0 #1f1d1a;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.vc-titulo,
+.vc-subtitulo {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 1rem;
+}
+
+.vc-subtitulo {
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 2px dashed #1f1d1a;
+}
+
+.vc-tu {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.35rem;
+  border: 2px solid currentColor;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.vc-vacio {
+  margin: 0;
+  color: #3a352e;
+}
+
+/* Ventanillas: sprites al doble (100 px); escala entera para que se vean nítidos. */
+.vc-ventanillas-escena {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.vc-caja {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+
+.vc-caja__estado {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vc-caja__id {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.vc-caja__sprite {
+  width: 100px;
+  height: 100px;
+  background: center / 100px 100px no-repeat;
+  image-rendering: pixelated;
+}
+
+.vc-caja__sprite--v01 {
+  background-image: url("../assets/ventanilla-v01.png");
+}
+
+.vc-caja__sprite--v02 {
+  background-image: url("../assets/ventanilla-v02.png");
+}
+
+.vc-caja__sprite--v03 {
+  background-image: url("../assets/ventanilla-v03.png");
+}
+
+.vc-caja--inhabilitada .vc-caja__sprite {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.vc-caja--inhabilitada .vc-caja__detalle {
+  color: #3d3933;
+}
+
+.vc-caja--mia {
+  outline: 4px solid #1f1d1a;
+  outline-offset: -2px;
+  background-color: #e5dcc9;
+}
+
+.vc-caja__detalle {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+/* Fila con postes: 3 carriles (filas 1, 3, 5) y cuerdas (filas 2, 4, 6). */
+.vc-fila {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto 50px auto 50px auto 50px;
+  column-gap: 0.75rem;
+  border-top: 2px dashed #1f1d1a;
+}
+
+.vc-lugar {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding-top: 0.6rem;
+}
+
+.vc-ticket {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.3rem 0.55rem;
+  background-color: #e5dcc9;
+  border: 2px solid #1f1d1a;
+}
+
+.vc-ticket .sgt-badge {
+  font-size: 0.68rem;
+  padding: 0.1rem 0.4rem;
+}
+
+.vc-ticket__pos {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #3a352e;
+}
+
+.vc-ticket__id {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.vc-ticket--mia {
+  background-color: #1f1d1a;
+  color: #faf4e6;
+  border-width: 3px;
+  box-shadow: 3px 3px 0 #9a6510;
+}
+
+.vc-ticket--mia .vc-ticket__pos {
+  color: #faf4e6;
+}
+
+.vc-cuerda {
+  grid-column: 1 / -1;
+  display: flex;
+  height: 50px;
+}
+
+.vc-cuerda--hueco-der {
+  margin-right: 110px;
+}
+
+.vc-cuerda--hueco-izq {
+  margin-left: 110px;
+}
+
+.vc-cuerda__extremo {
+  flex: 0 0 50px;
+  background: url("../assets/poste-conexion.png") center / 50px 50px no-repeat;
+  image-rendering: pixelated;
+}
+
+/* El otro extremo es el mismo sprite en espejo. */
+.vc-cuerda__extremo--izq {
+  transform: scaleX(-1);
+}
+
+.vc-cuerda__tramo {
+  flex: 1;
+  background: url("../assets/cuerda.png") left center / 50px 50px repeat-x;
+  image-rendering: pixelated;
+}
+
+/* El poste trae 13 px transparentes por lado: se encima para que la cuerda llegue a él. */
+.vc-cuerda__poste {
+  flex: 0 0 50px;
+  margin: 0 -13px;
+  position: relative;
+  background: url("../assets/poste.png") center / 50px 50px no-repeat;
+  image-rendering: pixelated;
+}
+
+.vc-entrada {
+  grid-row: 6;
+  grid-column: 3;
+  justify-self: end;
+  align-self: center;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #8c2d23;
+  text-transform: uppercase;
+}
+
+/* Personajes: tipo derivado de la secuencia del turno. */
+.vc-persona {
+  width: 50px;
+  height: 50px;
+  background: url("../assets/persona-basico.png") center / 50px 50px no-repeat;
+  image-rendering: pixelated;
+}
+
+.vc-persona--mago {
+  background-image: url("../assets/persona-mago.png");
+}
+
+.vc-persona--vaquero {
+  background-image: url("../assets/persona-vaquero.png");
+}
+
+.vc-persona--pintor {
+  background-image: url("../assets/persona-pintor.png");
+}
+
+/* Sillas: los últimos, que aún no caben en la fila con postes. */
+.vc-sillas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.vc-asiento {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 0.4rem;
+}
+
+.vc-silla {
+  position: relative;
+  width: 64px;
+  height: 92px;
+  background: url("../assets/silla.png") center bottom / 64px auto no-repeat;
+}
+
+.vc-silla .vc-persona {
+  position: absolute;
+  left: 7px;
+  top: 0;
+}
+
+.vc-asiento--libre .vc-silla {
+  opacity: 0.4;
+}
+
+/* Panel lateral: "Hay n personas delante de ti" + "Tu turno #". */
+.vc-lateral {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.vc-lateral .sgt-btn {
+  width: 100%;
+}
+
+.vc-lateral__principal {
+  font-size: 1.1rem;
+  padding: 0.8rem 1rem;
+}
+
+.vc-lateral__delante {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.vc-lateral__delante strong {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 2rem;
+}
+
+.vc-caja-turno {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  background-color: #e5dcc9;
+  border: 3px solid #1f1d1a;
+}
+
+.vc-turno__etiqueta {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #3a352e;
+}
+
+.vc-turno__id {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.vc-aviso {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vc-llamado {
+  background-color: #244b6e;
+  color: #faf4e6;
+  border-color: #12100e;
+}
+
+.vc-llamado .vc-turno__etiqueta {
+  color: #faf4e6;
+}
+
+.vc-llamado__ventanilla {
+  margin: 0;
+  line-height: 1.1;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .vc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Efectos de la Vista Cliente: aparición y levitación ---------- */
+
+/* Aparición: nace desde su centro girando, se pasa de tamaño (pop) y rebota a su lugar,
+   con un destello de brillo. Usa `scale` y `rotate` (no `transform`) para no pisar la
+   levitación. Corre una sola vez, cuando la persona se monta al sacar turno. */
+@keyframes vc-aparecer {
+  0% {
+    scale: 0;
+    rotate: -540deg;
+    opacity: 0;
+    filter: brightness(3);
+  }
+  60% {
+    scale: 1.3;
+    rotate: 15deg;
+    opacity: 1;
+    filter: brightness(1.6);
+  }
+  80% {
+    scale: 0.9;
+    rotate: -6deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+    filter: brightness(1);
+  }
+}
+
+/* Levitación leve: sube y baja 4 px, cada persona con su propio desfase. */
+@keyframes vc-levitar {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+.vc-persona {
+  animation:
+    vc-aparecer 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    vc-levitar 2.4s ease-in-out var(--vc-desfase, 0s) infinite alternate;
+}
+
+/* Quien pide menos movimiento al sistema ve la pantalla quieta. */
+@media (prefers-reduced-motion: reduce) {
+  .vc-persona {
+    animation: none;
+  }
+
+  .sgt-btn::before {
+    transition: none;
+  }
+}
+
+/* ---------- Transición entre vistas: disolución por píxeles (centro → afuera) ---------- */
+.sgt-pixeles {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-auto-rows: 96px;
+  overflow: hidden;
+  pointer-events: all;
+}
+
+.sgt-pixeles__cuadro {
+  background-color: #2f5d3a;
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.sgt-pixeles--cubrir .sgt-pixeles__cuadro {
+  animation-name: sgt-pixel-cubrir;
+}
+
+.sgt-pixeles--descubrir .sgt-pixeles__cuadro {
+  animation-name: sgt-pixel-descubrir;
+}
+
+/* Escala 1.02 al cubrir para que no queden rendijas entre cuadros. */
+@keyframes sgt-pixel-cubrir {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes sgt-pixel-descubrir {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(0);
+  }
+}
+
+/* ---------- Cancelación: pincelada que tapa la pantalla y se retira ---------- */
+.vc-pincelada {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  width: 100%;
+  height: 100%;
+  pointer-events: all;
+}
+
+/* pathLength=1: cada trazo se dibuja moviendo el desfase de 1 (oculto) a 0 (completo). */
+.vc-pincelada__trazo {
+  fill: none;
+  stroke: #8c2d23;
+  stroke-width: 80;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-fill-mode: both;
+}
+
+/* El primero es gris y entra antes; los de color lo siguen. Al salir, el gris va al final. */
+.vc-pincelada__trazo--1 {
+  stroke: #b8ad97;
+  --retraso-cubrir: 0ms;
+  --retraso-descubrir: 180ms;
+}
+
+.vc-pincelada__trazo--2 {
+  --retraso-cubrir: 60ms;
+  --retraso-descubrir: 120ms;
+}
+
+.vc-pincelada__trazo--3 {
+  --retraso-cubrir: 120ms;
+  --retraso-descubrir: 60ms;
+}
+
+.vc-pincelada__trazo--4 {
+  --retraso-cubrir: 180ms;
+  --retraso-descubrir: 0ms;
+}
+
+.vc-pincelada--cubrir .vc-pincelada__trazo {
+  animation-name: vc-trazo-entrar;
+  animation-delay: var(--retraso-cubrir);
+}
+
+.vc-pincelada--descubrir .vc-pincelada__trazo {
+  animation-name: vc-trazo-salir;
+  animation-delay: var(--retraso-descubrir);
+}
+
+@keyframes vc-trazo-entrar {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vc-trazo-salir {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* ---------- Aviso (banner): al cerrar se desliza a la izquierda y su espacio se cierra ---------- */
+.sgt-aviso {
+  display: contents;
+}
+
+.sgt-aviso--saliendo .sgt-banner {
+  overflow: hidden;
+  pointer-events: none;
+  animation: sgt-aviso-salir 600ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+/* Primero se desliza y se desvanece; después se pliega su alto para que lo de abajo suba suave. */
+@keyframes sgt-aviso-salir {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+    max-height: 12rem;
+  }
+  65% {
+    transform: translateX(-110%);
+    opacity: 0;
+    max-height: 12rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+  100% {
+    transform: translateX(-110%);
+    opacity: 0;
+    max-height: 0;
+    margin-top: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
+    box-shadow: none;
+  }
+}
+
+/* ---------- Filtro de pantalla: monitor CRT con ojo de pescado ---------- */
+/* Capa decorativa encima de todo: no recibe clics ni cambia el contenido de abajo.
+   Las variables permiten bajar o subir la intensidad sin tocar el resto. */
+.sgt-filtro-pantalla {
+  --sgt-filtro-barrido: rgba(20, 18, 15, 0.16);
+  --sgt-filtro-vineta: rgba(20, 18, 15, 0.45);
+  --sgt-filtro-fosforo: 0.05;
+  --sgt-filtro-columna: rgba(20, 18, 15, 0.16);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sgt-filtro-pantalla svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Líneas de barrido curvadas: juntas y finas, siguen el abombado del tubo. */
+.sgt-filtro-pantalla path {
+  fill: none;
+  stroke: var(--sgt-filtro-barrido);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Rejilla de píxeles CRT: columnas de subpíxeles R-G-B separadas por una línea oscura cada
+   4 px. Con las líneas de barrido curvadas forma celdas diminutas, con un parpadeo muy leve. */
+.sgt-filtro-pantalla::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    rgba(255, 0, 0, var(--sgt-filtro-fosforo)) 0,
+    rgba(255, 0, 0, var(--sgt-filtro-fosforo)) 1px,
+    rgba(0, 255, 0, var(--sgt-filtro-fosforo)) 1px,
+    rgba(0, 255, 0, var(--sgt-filtro-fosforo)) 2px,
+    rgba(0, 0, 255, var(--sgt-filtro-fosforo)) 2px,
+    rgba(0, 0, 255, var(--sgt-filtro-fosforo)) 3px,
+    var(--sgt-filtro-columna) 3px,
+    var(--sgt-filtro-columna) 4px
+  );
+  animation: sgt-parpadeo 5s steps(1) infinite;
+}
+
+/* Viñeta: oscurece las orillas para reforzar el abombado del ojo de pescado. */
+.sgt-filtro-pantalla::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, var(--sgt-filtro-vineta) 100%);
+}
+
+/* Tubo: esquinas redondeadas del vidrio (lo de afuera queda oscuro), resplandor cálido que
+   sale del borde de la pantalla y sombra interior en las orillas, como un monitor viejo. */
+.sgt-filtro-pantalla__tubo {
+  position: absolute;
+  inset: 0;
+  border-radius: 56px;
+  box-shadow:
+    0 0 26px 4px rgba(255, 236, 200, 0.5),
+    0 0 0 60px #12100e,
+    inset 0 0 110px rgba(0, 0, 0, 0.45),
+    inset 0 0 22px rgba(0, 0, 0, 0.35);
+}
+
+/* Reflejo de luz sobre el vidrio, arriba a la izquierda. */
+.sgt-filtro-pantalla__brillo {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 55% 40% at 22% 12%,
+    rgba(255, 255, 255, 0.12),
+    transparent 70%
+  );
+}
+
+/* Barra de refresco: franja de luz tenue que baja por la pantalla en bucle. */
+.sgt-filtro-pantalla__barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -25vh;
+  height: 25vh;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.06) 50%, transparent);
+  animation: sgt-barra-refresco 8s linear infinite;
+}
+
+@keyframes sgt-barra-refresco {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(150vh);
+  }
+}
+
+/* Parpadeo muy sutil y esporádico (pocas caídas de opacidad en cada ciclo). */
+@keyframes sgt-parpadeo {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0.82;
+  }
+  42% {
+    opacity: 1;
+  }
+  77% {
+    opacity: 0.88;
+  }
+  78% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sgt-filtro-pantalla::before,
+  .sgt-filtro-pantalla__barra {
+    animation: none;
+  }
+}
+
+/* Glow del contenido: todo el texto brilla con un halo de su propio color y un leve
+   corrimiento rojo/azul (aberración cromática), como el fósforo de un CRT. Es un
+   text-shadow estático: no usa filtros, así que no rompe el modal ni las transiciones. */
+.sgt-app {
+  /* Intensidad del halo (0% lo apaga). */
+  --sgt-filtro-glow: 35%;
+  text-shadow:
+    -0.5px 0 rgba(255, 0, 70, 0.28),
+    0.5px 0 rgba(0, 140, 255, 0.28),
+    0 0 6px color-mix(in srgb, currentColor var(--sgt-filtro-glow), transparent);
+}
+
+/* ---------- Experimento: abombado real de toda la página (ojo de pescado con filtro SVG) ---------- */
+/* El abombado va en un contenedor exterior del tamaño de la ventana que no se desplaza; la
+   página se desplaza en .sgt-app, adentro. Así el abombado queda centrado en la pantalla y el
+   modal y las transiciones (fixed) siguen cubriendo toda la ventana. La capa CRT va aparte,
+   encima y sin deformar.
+   Para apagarlo basta con quitar esta regla y el <FiltroAbombado /> de App.tsx. */
+.vc-svg-filtros {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Exterior: mide lo mismo que la ventana, no se desplaza y lleva el abombado. */
+.sgt-pantalla {
+  height: 100vh;
+  overflow: hidden;
+  filter: url("#vc-abombado");
+}
+
+/* Interior: aquí se desplaza la página. */
+.sgt-pantalla > .sgt-app {
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* ---------- Botón de sonido: silencia la música y el ambiente de fondo ---------- */
+/* Solo el sprite, sin recuadro. Va dentro de la zona con abombado (se deforma como la página);
+   pegado a la esquina, donde el abombado es casi cero, el clic cae prácticamente donde se ve. */
+.sgt-boton-sonido {
+  position: fixed;
+  /* A más de 50 px de la orilla: Chrome no muestra cursores de más de 32 px si la imagen se
+     saldría de la ventana, y el cursor propio (50 px) se cambiaría por el del sistema. */
+  right: 56px;
+  bottom: 56px;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor:
+    url("../assets/cursor.png") 8 4,
+    pointer;
+  transition: transform 0.15s ease;
+}
+
+/* Crece un poco con el cursor encima y se encoge al presionarlo. */
+.sgt-boton-sonido:hover {
+  transform: scale(1.15);
+}
+
+.sgt-boton-sonido:active {
+  transform: scale(1.05);
+}
+
+/* Sin recuadro, pero con contorno visible al llegar con el teclado (Tab). */
+.sgt-boton-sonido:focus-visible {
+  outline: 3px solid #1f1d1a;
+  outline-offset: 2px;
+}
+
+.sgt-boton-sonido__icono {
+  width: 50px;
+  height: 50px;
+  background: center / 50px 50px no-repeat;
+  image-rendering: pixelated;
+}
+
+.sgt-boton-sonido__icono--activo {
+  background-image: url("../assets/sonido-activo.png");
+}
+
+.sgt-boton-sonido__icono--silenciado {
+  background-image: url("../assets/sonido-silenciado.png");
+}
+
+/* ---------- Vista Cajero (#30) ---------- */
+
+/* Utilidad accesible visualmente oculta */
+.sgt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Vista Cajero — Cabina estilo Papers, Please en paleta cálida oficial (#09) */
+body.sgt-modo-cajero,
+.sgt-cajero {
+  cursor:
+    url("../assets/sprites/cursor-mano.png") 25 25,
+    default;
+}
+
+body.sgt-modo-cajero .sgt-contenido {
+  max-width: 1680px;
+  width: 100%;
+  padding: 1.25rem 2rem 1.75rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.sgt-cajero {
+  flex: 1;
+  min-height: calc(100vh - 108px);
+  display: flex;
+  flex-direction: column;
+  border: 3px solid #1f1d1a;
+  box-shadow: 7px 7px 0 #1f1d1a;
+  background-color: #d7cebc;
+  overflow: hidden;
+}
+
+.sgt-cajero__cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sgt-cajero .sgt-badge {
+  font-size: 0.94rem;
+  padding: 0.28rem 0.68rem;
+}
+
+/* Mano con lápiz cuando vas a hacer una acción, estás ejecutando una o editando */
+body.sgt-modo-cajero button:not(:disabled),
+body.sgt-modo-cajero [role="tab"]:not(:disabled),
+.sgt-cajero button:not(:disabled),
+.sgt-cajero [role="tab"]:not(:disabled),
+body.sgt-modo-cajero.sgt-modo-cajero--activo,
+body.sgt-modo-cajero.sgt-modo-cajero--activo *,
+.sgt-cajero.sgt-cajero--operando,
+.sgt-cajero.sgt-cajero--operando * {
+  cursor:
+    url("../assets/sprites/cursor-mano-lapiz.png") 2 43,
+    pointer;
+}
+
+body.sgt-modo-cajero input:not(:disabled),
+body.sgt-modo-cajero textarea:not(:disabled),
+.sgt-cajero input:not(:disabled),
+.sgt-cajero textarea:not(:disabled),
+.sgt-cajero.sgt-cajero--editando {
+  cursor:
+    url("../assets/sprites/cursor-mano-lapiz.png") 2 43,
+    text;
+}
+
+.sgt-cajero__pixel-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex-shrink: 0;
+}
+
+.sgt-cajero__sprite-tenue {
+  opacity: 0.3;
+}
+
+.sgt-cajero__horizonte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.35rem;
+  padding: 1.05rem 1.75rem 0;
+  min-height: 136px;
+  background: linear-gradient(180deg, #cfc4af 0%, #dfd5c0 68%, #25221e 68%, #25221e 100%);
+  border-bottom: 3px solid #12100e;
+}
+
+.sgt-cajero__placa {
+  background-color: #25221e;
+  color: #f2ebdc;
+  border: 2px solid #12100e;
+  padding: 0.65rem 1.35rem;
+  margin-bottom: 0.8rem;
+  box-shadow: 4px 4px 0 #12100e;
+}
+
+.sgt-cajero__placa-sub {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.94rem;
+  letter-spacing: 0.08em;
+  color: #cfc4af;
+}
+
+.sgt-cajero__titulo {
+  margin: 0.15rem 0 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 2.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #f2ebdc;
+}
+
+.sgt-cajero__escena-exterior {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  margin-bottom: 2px;
+}
+
+.sgt-cajero__fila-exterior {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.sgt-cajero__barra-derecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+.sgt-cajero__badge-total {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.08rem;
+  font-weight: 700;
+  padding: 0.55rem 0.9rem;
+  background-color: #ede5d4;
+  color: #1f1d1a;
+  border: 2px solid #12100e;
+}
+
+.sgt-cajero__tabs {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.sgt-cajero__tab {
+  border: 2px solid #12100e;
+  background-color: #cfc4af;
+  color: #2e2a25;
+  padding: 0.7rem 1.35rem;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.06rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.sgt-cajero__tab:hover {
+  background-color: #dfd5c0;
+}
+
+.sgt-cajero__tab--activa {
+  background-color: #f2ebdc;
+  color: #1f1d1a;
+  box-shadow:
+    3px 3px 0 #12100e,
+    inset 0 4px 0 #2f5d3a;
+}
+
+.sgt-cajero__mostrador-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(390px, 0.36fr) minmax(0, 0.64fr);
+}
+
+@media (max-width: 1020px) {
+  .sgt-cajero__mostrador-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sgt-cajero__tablon-izq {
+  background-color: #e5dcc9;
+  border-right: 3px solid #1f1d1a;
+  padding: 1.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.sgt-cajero__cola-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 2px solid #1f1d1a;
+  margin-bottom: 1.1rem;
+}
+
+.sgt-cajero__subtitulo-bloque {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.35rem;
+  text-transform: uppercase;
+}
+
+.sgt-cajero__etiqueta-oscura {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.3rem 0.65rem;
+  background-color: #25221e;
+  color: #f2ebdc;
+}
+
+.sgt-cajero__lista-fifo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.sgt-cajero__boleto-fifo {
+  background-color: #f2ebdc;
+  border: 2px solid #1f1d1a;
+  box-shadow: 3px 3px 0 #1f1d1a;
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.sgt-cajero__boleto-izq {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.sgt-cajero__boleto-der {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sgt-cajero__posicion {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 1.04rem;
+  padding: 0.28rem 0.55rem;
+  background-color: #25221e;
+  color: #f2ebdc;
+}
+
+.sgt-cajero__turno-id {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.42rem;
+}
+
+.sgt-cajero__fecha {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.95rem;
+  color: #4a4339;
+}
+
+.sgt-cajero__cancelacion {
+  padding-top: 1.25rem;
+  border-top: 2px dashed #575148;
+}
+
+.sgt-cajero__subseccion-titulo {
+  margin: 0 0 0.75rem;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.12rem;
+  text-transform: uppercase;
+}
+
+.sgt-cajero__cancelacion-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.sgt-cajero__cancelacion-fila .sgt-btn {
+  padding: 0.8rem 1.25rem;
+  font-size: 1.12rem;
+}
+
+.sgt-cajero__input {
+  flex: 1;
+  min-width: 170px;
+  padding: 0.8rem 1rem;
+  background-color: #faf6ec;
+  color: #1f1d1a;
+  border: 2px solid #1f1d1a;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.sgt-cajero__zona-mesa {
+  background: linear-gradient(180deg, #d7cebc 0%, #d7cebc 55%, #c5b8a0 55%, #b8aa90 100%);
+  padding: 1.65rem 1.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.45rem;
+}
+
+.sgt-cajero__unidad-ventanilla {
+  background-color: #f2ebdc;
+  border: 3px solid #1f1d1a;
+  box-shadow: 6px 6px 0 #1f1d1a;
+  display: grid;
+  grid-template-columns: 295px 1fr;
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .sgt-cajero__unidad-ventanilla {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sgt-cajero__cristal {
+  position: relative;
+  min-height: 285px;
+  background: linear-gradient(180deg, #b8ad98 0%, #dfd5c0 85%, #25221e 85%, #25221e 100%);
+  border-right: 3px solid #1f1d1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sgt-cajero__cristal--cerrado {
+  background: repeating-linear-gradient(
+    180deg,
+    #4a4640 0px,
+    #4a4640 8px,
+    #35322d 8px,
+    #35322d 13px
+  );
+}
+
+.sgt-cajero__sprite-cabina {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 1.05rem;
+}
+
+.sgt-cajero__cristal-leyenda {
+  position: relative;
+  z-index: 1;
+  padding: 0.4rem 0.9rem;
+  background-color: #25221e;
+  color: #f2ebdc;
+  border: 2px solid #f2ebdc;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+
+.sgt-cajero__reja-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sgt-cajero__expediente {
+  padding: 1.5rem 1.75rem;
+  background-color: #f2ebdc;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.05rem;
+}
+
+.sgt-cajero__expediente-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #1f1d1a;
+}
+
+.sgt-cajero__cabina-titulo {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.45rem;
+  text-transform: uppercase;
+}
+
+.sgt-cajero__expediente-centro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.sgt-cajero__expediente-etiqueta {
+  margin: 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1rem;
+  text-transform: uppercase;
+  color: #4a4339;
+}
+
+.sgt-cajero__expediente-id {
+  margin: 0.25rem 0 0;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 2.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.sgt-cajero__sello-aduana {
+  border: 2px dashed #8c2d23;
+  color: #8c2d23;
+  background-color: #ede5d4;
+  padding: 0.5rem 0.9rem;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.04rem;
+  font-weight: 700;
+  transform: rotate(-3deg);
+}
+
+.sgt-cajero__expediente-pie {
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  background-color: #e5dcc9;
+  border: 1.5px solid #1f1d1a;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.08rem;
+}
+
+/* Lo que dice el cliente en cabina: globo de diálogo con la punta hacia el cristal. */
+.sgt-cajero__dialogo {
+  position: relative;
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  background-color: #fffaf0;
+  border: 1.5px solid #1f1d1a;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+}
+
+.sgt-cajero__dialogo::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  left: -9px;
+  width: 14px;
+  height: 14px;
+  background-color: #fffaf0;
+  border-left: 1.5px solid #1f1d1a;
+  border-bottom: 1.5px solid #1f1d1a;
+  transform: rotate(45deg);
+}
+
+.sgt-cajero__dialogo-quien {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.sgt-cajero__dialogo-frase {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.sgt-cajero__veredicto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.sgt-cajero__btn-veredicto {
+  flex: 1 1 10rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.sgt-cajero__btn-veredicto img,
+.sgt-cajero__sello-veredicto img {
+  image-rendering: pixelated;
+}
+
+/* El sello cae de golpe sobre el expediente; al terminar se finaliza la atención. */
+.sgt-cajero__expediente {
+  position: relative;
+}
+
+.sgt-cajero__sello-veredicto {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1.1rem;
+  border: 4px double currentColor;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  animation: sgt-sello-golpe 320ms ease-out;
+}
+
+.sgt-cajero__sello-veredicto--aprobado {
+  color: #2f5d3a;
+}
+
+.sgt-cajero__sello-veredicto--rechazado {
+  color: #8c2d23;
+}
+
+@keyframes sgt-sello-golpe {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-12deg) scale(2.2);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-12deg) scale(0.92);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(-12deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sgt-cajero__sello-veredicto {
+    animation: none;
+  }
+}
+
+.sgt-cajero__ventanillas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.05rem;
+}
+
+@media (max-width: 780px) {
+  .sgt-cajero__ventanillas-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sgt-cajero__caseta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: 122px;
+  text-align: left;
+  padding: 1.1rem 1.25rem;
+  background-color: #f2ebdc;
+  color: #1f1d1a;
+  border: 2px solid #1f1d1a;
+  box-shadow: 4px 4px 0 #1f1d1a;
+  cursor: pointer;
+}
+
+.sgt-cajero__caseta--activa {
+  background-color: #faf6ec;
+  border-width: 3px;
+  box-shadow: 5px 5px 0 #2f5d3a;
+}
+
+.sgt-cajero__caseta--cerrada {
+  background: repeating-linear-gradient(
+    180deg,
+    #4a4640 0px,
+    #4a4640 7px,
+    #3a3631 7px,
+    #3a3631 12px
+  );
+  color: #f2ebdc;
+}
+
+.sgt-cajero__caseta-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.sgt-cajero__caseta-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.sgt-cajero__caseta-id {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.55rem;
+}
+
+.sgt-cajero__caseta-detalle {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.04rem;
+}
+
+.sgt-cajero__controles {
+  display: grid;
+  grid-template-columns: 1.25fr 0.85fr 0.9fr;
+  gap: 1.05rem;
+}
+
+.sgt-cajero__controles .sgt-btn {
+  padding: 1.05rem 1.35rem;
+  font-size: 1.18rem;
+  box-shadow: 4px 4px 0 #1f1d1a;
+}
+
+@media (max-width: 680px) {
+  .sgt-cajero__controles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sgt-cajero__nota-rf13 {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background-color: #f2ebdc;
+  border: 2px solid #1f1d1a;
+  border-left: 6px solid #8c2d23;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.02rem;
+}
+
+.sgt-cajero__vacio {
+  margin: 0;
+  padding: 1.75rem;
+  text-align: center;
+  background-color: #f2ebdc;
+  border: 2px dashed #575148;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 1.08rem;
+}
+
+.sgt-cajero__historial-wrapper {
+  flex: 1;
+  padding: 1.65rem;
+  background-color: #c5b8a0;
+}
+
+.sgt-cajero__historial {
+  background-color: #f2ebdc;
+  border: 2px solid #1f1d1a;
+  padding: 1.65rem;
+  box-shadow: 5px 5px 0 #1f1d1a;
+}
+
+.sgt-cajero__sello {
+  margin: 0 0 0.3rem;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #4a4339;
+}
+
+.sgt-cajero__historial-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.15rem;
+  padding-bottom: 1.05rem;
+  border-bottom: 2px solid #1f1d1a;
+  margin-bottom: 1.25rem;
+}
+
+.sgt-cajero__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.sgt-cajero__filtros .sgt-btn {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.96rem;
+}
+
+.sgt-cajero__filtro--activo {
+  background-color: #25221e;
+  color: #f2ebdc;
+}
+
+.sgt-cajero__tabla-contenedor {
+  overflow-x: auto;
+}
+
+.sgt-cajero__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.1rem;
+}
+
+.sgt-cajero__tabla th,
+.sgt-cajero__tabla td {
+  padding: 0.85rem 1.1rem;
+  border: 2px solid #1f1d1a;
+  text-align: left;
+}
+
+.sgt-cajero__tabla th {
+  background-color: #25221e;
+  color: #f2ebdc;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  font-size: 0.98rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sgt-cajero__tabla tbody tr:nth-child(even) {
+  background-color: #e5dcc9;
+}
+
+.sgt-cajero__celda-mono {
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+}
+
+.sgt-cajero__celda-usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
 }
