@@ -10,7 +10,7 @@ import { normalizarError } from "./sgtErrors";
 import type { NotificacionSgt, ResultadoOperacion } from "./sgtErrors";
 
 export interface SgtProviderProps {
-  /** Cliente inyectable (`createMockSgtClient` por defecto; en `#11` se inyectará el adaptador Tauri). */
+  /** Cliente inyectable. Por defecto usa el mock en memoria. */
   client?: SgtClient;
   children: ReactNode;
 }

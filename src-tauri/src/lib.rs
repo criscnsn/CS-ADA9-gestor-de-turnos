@@ -19,12 +19,6 @@ pub mod models;
 pub mod repository;
 pub mod windows;
 
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
 /// Registra en `builder` el despachador IPC completo de la aplicación.
 ///
 /// Se expone genérico sobre [`Runtime`] para que las pruebas de integración
@@ -33,7 +27,6 @@ fn greet(name: &str) -> String {
 #[must_use]
 pub fn configurar_comandos<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     builder.invoke_handler(tauri::generate_handler![
-        greet,
         windows::abrir_ventana,
         comandos::obtener_estado,
         comandos::registrar_turno,
