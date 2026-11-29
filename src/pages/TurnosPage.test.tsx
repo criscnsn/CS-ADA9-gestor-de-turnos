@@ -183,74 +183,86 @@ describe("TurnosPage — Vista Cliente (#10)", () => {
     expect(within(panel()).getByText("Eres el siguiente en la fila")).toBeTruthy();
   });
 
-  it("permite sacar otro turno sin perder el seguimiento del primero y alterna en acordeón", async () => {
+  it("permite sacar otro turno sin perder el seguimiento del primero y abrir ambos en acordeón", async () => {
     await abrirVistaCliente();
     await sacarTurno();
 
     fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
 
-    const botonT2 = await within(panel()).findByRole("button", { name: /T-0002/ });
-    const botonT1 = within(panel()).getByRole("button", { name: /T-0001/ });
-    expect(botonT1.getAttribute("aria-expanded")).toBe("true");
-    expect(botonT2.getAttribute("aria-expanded")).toBe("false");
-    expect(within(panel()).getByText("Eres el siguiente en la fila")).toBeTruthy();
-    expect(within(panel()).queryByText("Hay 1 persona delante de ti")).toBeNull();
+    const resumenT2 = (await within(panel()).findByText("T-0002")).closest("summary")!;
+    const resumenT1 = within(panel()).getByText("T-0001").closest("summary")!;
+    const detalleT1 = resumenT1.closest("details")!;
+    const detalleT2 = resumenT2.closest("details")!;
 
-    fireEvent.click(botonT2);
+    expect(detalleT1.open).toBe(true);
+    expect(detalleT2.open).toBe(false);
+    // El texto del turno cerrado sigue en el DOM para búsqueda en página (Find in page).
+    expect(within(detalleT2).getByText("Hay 1 persona delante de ti")).toBeTruthy();
 
-    expect(botonT2.getAttribute("aria-expanded")).toBe("true");
-    expect(botonT1.getAttribute("aria-expanded")).toBe("false");
-    expect(within(panel()).getByText("Hay 1 persona delante de ti")).toBeTruthy();
-    expect(within(panel()).queryByText("Eres el siguiente en la fila")).toBeNull();
+    fireEvent.click(resumenT2);
+
+    await waitFor(() => expect(detalleT2.open).toBe(true));
+    // Al no ser exclusivo, abrir T-0002 conserva abierto T-0001 para poder compararlos.
+    expect(detalleT1.open).toBe(true);
   });
 
-  it("el acordeón mantiene el turno elegido al sacar nuevos turnos y permite colapsarlo", async () => {
+  it("el acordeón mantiene el estado de cada turno al sacar nuevos y permite colapsarlos", async () => {
     await abrirVistaCliente();
     await sacarTurno();
     fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
-    await within(panel()).findByRole("button", { name: /T-0002/ });
+    const resumenT2 = (await within(panel()).findByText("T-0002")).closest("summary")!;
+    const detalleT1 = within(panel()).getByText("T-0001").closest("details")!;
+    const detalleT2 = resumenT2.closest("details")!;
 
-    // El usuario selecciona T-0002 y luego saca un tercer turno: T-0002 sigue expandido.
-    fireEvent.click(within(panel()).getByRole("button", { name: /T-0002/ }));
+    // El usuario abre T-0002, cierra T-0001 y luego saca un tercer turno: conserva su elección.
+    fireEvent.click(resumenT2);
+    fireEvent.click(within(panel()).getByText("T-0001").closest("summary")!);
+    await waitFor(() => {
+      expect(detalleT2.open).toBe(true);
+      expect(detalleT1.open).toBe(false);
+    });
+
     fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
-    const botonT3 = await within(panel()).findByRole("button", { name: /T-0003/ });
+    const detalleT3 = (await within(panel()).findByText("T-0003"))
+      .closest("summary")!
+      .closest("details")!;
 
-    expect(
-      within(panel())
-        .getByRole("button", { name: /T-0002/ })
-        .getAttribute("aria-expanded"),
-    ).toBe("true");
-    expect(
-      within(panel())
-        .getByRole("button", { name: /T-0001/ })
-        .getAttribute("aria-expanded"),
-    ).toBe("false");
-    expect(botonT3.getAttribute("aria-expanded")).toBe("false");
+    expect(detalleT2.open).toBe(true);
+    expect(detalleT1.open).toBe(false);
+    expect(detalleT3.open).toBe(false);
 
     // Volver a pulsar el turno abierto lo colapsa sin abrir otro.
-    fireEvent.click(within(panel()).getByRole("button", { name: /T-0002/ }));
-    expect(
-      within(panel())
-        .getByRole("button", { name: /T-0002/ })
-        .getAttribute("aria-expanded"),
-    ).toBe("false");
-    expect(within(panel()).queryByRole("button", { name: "Cancelar" })).toBeNull();
+    fireEvent.click(resumenT2);
+    await waitFor(() => expect(detalleT2.open).toBe(false));
+    expect(detalleT1.open).toBe(false);
+    expect(detalleT3.open).toBe(false);
   });
 
-  it("si el turno expandido se cancela, el acordeón pasa al siguiente turno activo", async () => {
+  it("si un turno en espera pasa a atención se expande y no se oculta aunque otro esté abierto", async () => {
     const mock = await abrirVistaCliente();
     await sacarTurno();
     fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
-    const botonT2 = await within(panel()).findByRole("button", { name: /T-0002/ });
+    const resumenT2 = (await within(panel()).findByText("T-0002")).closest("summary")!;
+    const detalleT1 = within(panel()).getByText("T-0001").closest("details")!;
+    const detalleT2 = resumenT2.closest("details")!;
 
-    // Selecciona T-0002 mientras T-0001 pasa a atención en V01.
-    fireEvent.click(botonT2);
+    // Colapsa T-0001 y abre T-0002.
+    fireEvent.click(within(panel()).getByText("T-0001").closest("summary")!);
+    fireEvent.click(resumenT2);
+    await waitFor(() => {
+      expect(detalleT1.open).toBe(false);
+      expect(detalleT2.open).toBe(true);
+    });
+
+    // Cuando T-0001 pasa a atención en V01, se expande automáticamente sin cerrar T-0002.
     await cajero(() => mock.asignar_siguiente({ ventanillaId: "V01" }));
-    expect(botonT2.getAttribute("aria-expanded")).toBe("true");
-    expect(within(panel()).getByText("En atención")).toBeTruthy();
+    await waitFor(() => expect(detalleT1.open).toBe(true));
+    expect(await within(detalleT1).findByText("Pasa a la ventanilla")).toBeTruthy();
+    expect(within(detalleT1).getByText("V01")).toBeTruthy();
+    expect(detalleT2.open).toBe(true);
 
-    // Al cancelar T-0002, el acordeón muestra el único activo restante (T-0001).
-    fireEvent.click(within(panel()).getByRole("button", { name: "Cancelar" }));
+    // Al cancelar T-0002, T-0001 permanece abierto en atención.
+    fireEvent.click(within(detalleT2).getByRole("button", { name: "Cancelar" }));
     fireEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
 
     expect(await within(panel()).findByText("Pasa a la ventanilla")).toBeTruthy();
