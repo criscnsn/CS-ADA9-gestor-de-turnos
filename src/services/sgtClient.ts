@@ -6,7 +6,7 @@ export type Desuscribir = () => void;
 export type EscucharEstado = (estado: EstadoSistema) => void;
 
 /**
- * Puerto asíncrono común para mock y futuro adaptador Tauri.
+ * Puerto asíncrono común para el mock y el adaptador Tauri.
  * Los rechazos funcionales son objetos AppError del contrato.
  */
 export interface SgtClient {

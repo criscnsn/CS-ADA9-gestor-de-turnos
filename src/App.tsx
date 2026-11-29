@@ -178,7 +178,7 @@ function useSonidoClic() {
 }
 
 export interface AppProps {
-  /** Cliente inyectable para pruebas o integración Tauri (`#11`). */
+  /** Cliente inyectable para Tauri y pruebas. */
   client?: SgtClient;
   /** Query string o ruta inicial para resolver `?vista=cliente` / `?vista=cajero` en pruebas. */
   initialSearch?: string;
