@@ -685,15 +685,6 @@ body {
   font-size: 2rem;
 }
 
-.vc-caja-turno {
-  display: grid;
-  justify-items: start;
-  gap: 0.35rem;
-  padding: 0.85rem 1rem;
-  background-color: #e5dcc9;
-  border: 3px solid #1f1d1a;
-}
-
 .vc-turno__etiqueta {
   margin: 0;
   font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
@@ -703,12 +694,84 @@ body {
   color: #3a352e;
 }
 
-.vc-turno__id {
-  margin: 0;
+.vc-acordeon {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.vc-acordeon__item {
+  padding: 0;
+  gap: 0;
+}
+
+.vc-acordeon__boton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor:
+    url("../assets/cursor.png") 8 4,
+    pointer;
+}
+
+.vc-acordeon__boton:hover,
+.vc-acordeon__item--expandido .vc-acordeon__boton {
+  background-color: #e5dcc9;
+}
+
+.vc-llamado .vc-acordeon__boton:hover,
+.vc-llamado.vc-acordeon__item--expandido .vc-acordeon__boton {
+  background-color: #1c3b57;
+}
+
+.vc-acordeon__boton:focus-visible {
+  outline: 3px solid #1f1d1a;
+  outline-offset: -3px;
+}
+
+.vc-llamado .vc-acordeon__boton:focus-visible {
+  outline-color: #faf4e6;
+}
+
+.vc-acordeon__id {
   font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
-  font-size: 2.4rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+.vc-acordeon__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.vc-acordeon__meta .sgt-badge {
+  font-size: 0.72rem;
+  padding: 0.14rem 0.45rem;
+}
+
+.vc-acordeon__icono {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.vc-acordeon__cuerpo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem 1rem;
+  border-top: 2px dashed #1f1d1a;
+}
+
+.vc-llamado .vc-acordeon__cuerpo {
+  border-top-color: #faf4e6;
 }
 
 .vc-aviso {

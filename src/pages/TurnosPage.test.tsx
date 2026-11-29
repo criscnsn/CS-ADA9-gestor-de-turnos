@@ -183,15 +183,78 @@ describe("TurnosPage — Vista Cliente (#10)", () => {
     expect(within(panel()).getByText("Eres el siguiente en la fila")).toBeTruthy();
   });
 
-  it("permite sacar otro turno sin perder el seguimiento del primero", async () => {
+  it("permite sacar otro turno sin perder el seguimiento del primero y alterna en acordeón", async () => {
     await abrirVistaCliente();
     await sacarTurno();
 
     fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
 
-    expect(await within(panel()).findByText("T-0002")).toBeTruthy();
-    expect(within(panel()).getByText("T-0001")).toBeTruthy();
+    const botonT2 = await within(panel()).findByRole("button", { name: /T-0002/ });
+    const botonT1 = within(panel()).getByRole("button", { name: /T-0001/ });
+    expect(botonT1.getAttribute("aria-expanded")).toBe("true");
+    expect(botonT2.getAttribute("aria-expanded")).toBe("false");
+    expect(within(panel()).getByText("Eres el siguiente en la fila")).toBeTruthy();
+    expect(within(panel()).queryByText("Hay 1 persona delante de ti")).toBeNull();
+
+    fireEvent.click(botonT2);
+
+    expect(botonT2.getAttribute("aria-expanded")).toBe("true");
+    expect(botonT1.getAttribute("aria-expanded")).toBe("false");
     expect(within(panel()).getByText("Hay 1 persona delante de ti")).toBeTruthy();
+    expect(within(panel()).queryByText("Eres el siguiente en la fila")).toBeNull();
+  });
+
+  it("el acordeón mantiene el turno elegido al sacar nuevos turnos y permite colapsarlo", async () => {
+    await abrirVistaCliente();
+    await sacarTurno();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
+    await within(panel()).findByRole("button", { name: /T-0002/ });
+
+    // El usuario selecciona T-0002 y luego saca un tercer turno: T-0002 sigue expandido.
+    fireEvent.click(within(panel()).getByRole("button", { name: /T-0002/ }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
+    const botonT3 = await within(panel()).findByRole("button", { name: /T-0003/ });
+
+    expect(
+      within(panel())
+        .getByRole("button", { name: /T-0002/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(
+      within(panel())
+        .getByRole("button", { name: /T-0001/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    expect(botonT3.getAttribute("aria-expanded")).toBe("false");
+
+    // Volver a pulsar el turno abierto lo colapsa sin abrir otro.
+    fireEvent.click(within(panel()).getByRole("button", { name: /T-0002/ }));
+    expect(
+      within(panel())
+        .getByRole("button", { name: /T-0002/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    expect(within(panel()).queryByRole("button", { name: "Cancelar" })).toBeNull();
+  });
+
+  it("si el turno expandido se cancela, el acordeón pasa al siguiente turno activo", async () => {
+    const mock = await abrirVistaCliente();
+    await sacarTurno();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Sacar otro turno" }));
+    const botonT2 = await within(panel()).findByRole("button", { name: /T-0002/ });
+
+    // Selecciona T-0002 mientras T-0001 pasa a atención en V01.
+    fireEvent.click(botonT2);
+    await cajero(() => mock.asignar_siguiente({ ventanillaId: "V01" }));
+    expect(botonT2.getAttribute("aria-expanded")).toBe("true");
+    expect(within(panel()).getByText("En atención")).toBeTruthy();
+
+    // Al cancelar T-0002, el acordeón muestra el único activo restante (T-0001).
+    fireEvent.click(within(panel()).getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
+
+    expect(await within(panel()).findByText("Pasa a la ventanilla")).toBeTruthy();
+    expect(within(panel()).getByText("V01")).toBeTruthy();
   });
 
   it("después de 9 lugares en la fila con postes, los siguientes esperan en sillas", async () => {

@@ -176,6 +176,83 @@ function CajaVentanilla({ ventanilla, mia }: { ventanilla: Ventanilla; mia: bool
   );
 }
 
+interface AcordeonTurnoProps {
+  turno: Turno;
+  expandido: boolean;
+  delante: number;
+  operando: boolean;
+  onAlternar: () => void;
+  onCancelar: () => void;
+}
+
+/**
+ * Elemento de acordeón para cada turno propio activo: muestra el ID y estado en la
+ * cabecera compacta y despliega el detalle completo solo para el turno seleccionado.
+ */
+function AcordeonTurno({
+  turno,
+  expandido,
+  delante,
+  operando,
+  onAlternar,
+  onCancelar,
+}: AcordeonTurnoProps) {
+  const llamado = turno.estado === "EN_ATENCION";
+  const panelId = `vc-turno-panel-${turno.id}`;
+  const clases = [
+    "vc-panel",
+    "vc-acordeon__item",
+    llamado && "vc-llamado",
+    expandido && "vc-acordeon__item--expandido",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className={clases}>
+      <button
+        type="button"
+        className="vc-acordeon__boton"
+        aria-expanded={expandido}
+        aria-controls={expandido ? panelId : undefined}
+        onClick={onAlternar}
+      >
+        <span className="vc-acordeon__id">{turno.id}</span>
+        <span className="vc-acordeon__meta">
+          <EstadoBadge tipo="turno" estado={turno.estado} />
+          <span className="vc-acordeon__icono" aria-hidden="true">
+            {expandido ? "▾" : "▸"}
+          </span>
+        </span>
+      </button>
+      {expandido && (
+        <div id={panelId} className="vc-acordeon__cuerpo">
+          {llamado ? (
+            <>
+              <p className="vc-turno__etiqueta">¡Es tu turno!</p>
+              <p className="vc-lateral__delante">Pasa a la ventanilla</p>
+              <p className="vc-llamado__ventanilla">{turno.ventanillaAsignada}</p>
+            </>
+          ) : (
+            <>
+              <p className="vc-lateral__delante">{textoDelante(delante)}</p>
+              <p className="vc-vacio">Te avisaremos aquí en qué ventanilla te llaman.</p>
+              <button
+                type="button"
+                className="sgt-btn sgt-btn--peligro"
+                disabled={operando}
+                onClick={onCancelar}
+              >
+                Cancelar
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Vista Cliente (`#10`): sala con ventanillas, fila con postes en zigzag, sillas
  * para los últimos y panel con el seguimiento de los turnos de esta ventana.
@@ -184,6 +261,8 @@ export function TurnosPage() {
   const { estado, operando, registrarTurno, cancelarTurno } = useSgt();
   // Solo los IDs: el estado de cada turno siempre se lee del snapshot del backend.
   const [misTurnos, setMisTurnos] = useState<string[]>([]);
+  // "" significa que el usuario colapsó el acordeón manualmente; null usa el primero activo.
+  const [turnoExpandido, setTurnoExpandido] = useState<string | null>(null);
   const [porCancelar, setPorCancelar] = useState<string | null>(null);
   const [pincelada, setPincelada] = useState<"cubrir" | "descubrir" | null>(null);
   useDesplazamientoSuave();
@@ -198,6 +277,12 @@ export function TurnosPage() {
   const ultimoTerminado = [...mios]
     .reverse()
     .find((t) => t.estado === "ATENDIDO" || t.estado === "CANCELADO");
+  const idExpandido =
+    activos.length === 0 || turnoExpandido === ""
+      ? null
+      : turnoExpandido && activos.some((t) => t.id === turnoExpandido)
+        ? turnoExpandido
+        : activos[0].id;
   const enSillas = fila.slice(LUGARES_EN_FILA);
   const sillasLibres = Math.max(SILLAS_MINIMAS - enSillas.length, 0);
 
@@ -205,7 +290,12 @@ export function TurnosPage() {
     const resultado = await registrarTurno();
     if (resultado.ok) {
       setMisTurnos((actuales) => [...actuales, resultado.data.id]);
+      setTurnoExpandido(idExpandido ?? resultado.data.id);
     }
+  };
+
+  const alternarTurno = (id: string) => {
+    setTurnoExpandido(idExpandido === id ? "" : id);
   };
 
   // Se cancela de inmediato; la pincelada tapa la pantalla, se cierra el modal con todo
@@ -321,36 +411,6 @@ export function TurnosPage() {
           </div>
         ) : (
           <>
-            {activos.map((turno) =>
-              turno.estado === "EN_ATENCION" ? (
-                <div key={turno.id} className="vc-panel vc-llamado">
-                  <p className="vc-turno__etiqueta">¡Es tu turno! · {turno.id}</p>
-                  <p className="vc-lateral__delante">Pasa a la ventanilla</p>
-                  <p className="vc-llamado__ventanilla">{turno.ventanillaAsignada}</p>
-                  <EstadoBadge tipo="turno" estado={turno.estado} />
-                </div>
-              ) : (
-                <div key={turno.id} className="vc-panel">
-                  <p className="vc-lateral__delante">
-                    {textoDelante(fila.findIndex((enFila) => enFila.id === turno.id))}
-                  </p>
-                  <div className="vc-caja-turno">
-                    <p className="vc-turno__etiqueta">Tu turno</p>
-                    <p className="vc-turno__id">{turno.id}</p>
-                    <EstadoBadge tipo="turno" estado={turno.estado} />
-                  </div>
-                  <p className="vc-vacio">Te avisaremos aquí en qué ventanilla te llaman.</p>
-                  <button
-                    type="button"
-                    className="sgt-btn sgt-btn--peligro"
-                    disabled={operando}
-                    onClick={() => setPorCancelar(turno.id)}
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              ),
-            )}
             <button
               type="button"
               className="sgt-btn sgt-btn--secundario"
@@ -359,6 +419,19 @@ export function TurnosPage() {
             >
               Sacar otro turno
             </button>
+            <div className="vc-acordeon">
+              {activos.map((turno) => (
+                <AcordeonTurno
+                  key={turno.id}
+                  turno={turno}
+                  expandido={idExpandido === turno.id}
+                  delante={fila.findIndex((enFila) => enFila.id === turno.id)}
+                  operando={operando}
+                  onAlternar={() => alternarTurno(turno.id)}
+                  onCancelar={() => setPorCancelar(turno.id)}
+                />
+              ))}
+            </div>
           </>
         )}
       </aside>
