@@ -704,39 +704,54 @@ body {
   gap: 0;
 }
 
-.vc-acordeon__boton {
-  width: 100%;
+.vc-acordeon__resumen {
+  list-style: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.55ch;
   padding: 0.65rem 0.85rem;
-  background: transparent;
-  border: 0;
   color: inherit;
   font: inherit;
-  text-align: left;
   cursor:
     url("../assets/cursor.png") 8 4,
     pointer;
 }
 
-.vc-acordeon__boton:hover,
-.vc-acordeon__item--expandido .vc-acordeon__boton {
+.vc-acordeon__resumen::-webkit-details-marker {
+  display: none;
+}
+
+.vc-acordeon__resumen::before {
+  content: "";
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='square' stroke-width='2.4' d='M3.5 5.5 8 10l4.5-4.5'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.vc-acordeon__item[open] > .vc-acordeon__resumen::before {
+  rotate: 0deg;
+}
+
+.vc-acordeon__resumen:hover,
+.vc-acordeon__item[open] > .vc-acordeon__resumen {
   background-color: #e5dcc9;
 }
 
-.vc-llamado .vc-acordeon__boton:hover,
-.vc-llamado.vc-acordeon__item--expandido .vc-acordeon__boton {
+.vc-llamado .vc-acordeon__resumen:hover,
+.vc-llamado[open] > .vc-acordeon__resumen {
   background-color: #1c3b57;
 }
 
-.vc-acordeon__boton:focus-visible {
+.vc-acordeon__resumen:focus-visible {
   outline: 3px solid #1f1d1a;
   outline-offset: -3px;
 }
 
-.vc-llamado .vc-acordeon__boton:focus-visible {
+.vc-llamado .vc-acordeon__resumen:focus-visible {
   outline-color: #faf4e6;
 }
 
@@ -747,31 +762,44 @@ body {
   letter-spacing: 0.02em;
 }
 
-.vc-acordeon__meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.vc-acordeon__meta .sgt-badge {
+.vc-acordeon__badge {
+  margin-inline-start: auto;
   font-size: 0.72rem;
   padding: 0.14rem 0.45rem;
 }
 
-.vc-acordeon__icono {
-  font-size: 0.95rem;
-  line-height: 1;
+.vc-acordeon__item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.vc-acordeon__item:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vc-acordeon__resumen::before {
+    transition: rotate 0.2s;
+  }
+
+  .vc-acordeon__item::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.25s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
 }
 
 .vc-acordeon__cuerpo {
   display: grid;
   gap: 0.75rem;
   padding: 0.85rem 0.95rem 1rem;
-  border-top: 2px dashed #1f1d1a;
+  border-block-start: 2px dashed #1f1d1a;
 }
 
 .vc-llamado .vc-acordeon__cuerpo {
-  border-top-color: #faf4e6;
+  border-block-start-color: #faf4e6;
 }
 
 .vc-aviso {
