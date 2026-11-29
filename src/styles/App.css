@@ -1940,3 +1940,76 @@ body.sgt-modo-cajero textarea:not(:disabled),
   align-items: center;
   gap: 0.65rem;
 }
+
+/* ---------- Pantalla de carga (intro) ---------- */
+/* Negro con un brillo tenue al centro, como un televisor encendiendo. Va dentro de
+   .sgt-pantalla, así que también lleva la curvatura y las líneas del CRT. */
+.sgt-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  background: radial-gradient(ellipse at 50% 45%, #1c1c1c 0%, #000 65%);
+  transition: opacity 900ms ease;
+}
+
+.sgt-intro--saliendo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sgt-intro__logo {
+  width: min(320px, 60vw);
+  height: auto;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.55))
+    drop-shadow(0 0 32px rgba(255, 255, 255, 0.25));
+  animation: sgt-intro-logo 1.2s ease-out both;
+}
+
+/* Abajo y en ámbar, como el "Welcome to our service" de la referencia. */
+.sgt-intro__texto {
+  position: absolute;
+  bottom: 12%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: #f2c94c;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(242, 201, 76, 0.6);
+  animation:
+    sgt-intro-aparecer 0.8s ease-out 0.7s both,
+    sgt-intro-latido 1.6s ease-in-out 1.5s infinite;
+}
+
+@keyframes sgt-intro-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sgt-intro-aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sgt-intro-latido {
+  50% {
+    opacity: 0.45;
+  }
+}

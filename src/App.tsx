@@ -16,9 +16,14 @@ import "./styles/App.css";
 import sonidoClic from "./assets/click.mp3";
 import musicaFondo from "./assets/musica.mp3";
 import ambienteFondo from "./assets/ambiente.mp3";
+import logoSgt from "./assets/logo-sgt.png";
 
 /** Duración de la salida del aviso; debe coincidir con `sgt-aviso-salir` en `App.css`. */
 export const SALIDA_AVISO_MS = 600;
+/** Tiempo mínimo que se ve la pantalla de carga, aunque el estado cargue antes. */
+export const INTRO_MINIMO_MS = 2600;
+/** Duración del fundido de salida; debe coincidir con `.sgt-intro` en `App.css`. */
+export const INTRO_SALIDA_MS = 900;
 /** Volumen del sonido de clic (0 a 1). */
 const VOLUMEN_CLIC = 0.6;
 /**
@@ -177,6 +182,46 @@ function useSonidoClic() {
   }, []);
 }
 
+/**
+ * Pantalla de carga al abrir la ventana: logo y bienvenida sobre negro. Se queda hasta que
+ * el estado del sistema termina de cargar (y al menos `INTRO_MINIMO_MS`) y luego se desvanece
+ * dejando ver la página. Solo sale al iniciar la aplicación (`alIniciar`), no en las ventanas
+ * que se abren después con `?vista=…`. Sin animaciones ("reducir movimiento" o pruebas) no
+ * se muestra.
+ */
+function PantallaCarga({ alIniciar }: { alIniciar: boolean }) {
+  const { cargando } = useSgt();
+  const [activa] = useState(() => alIniciar && animacionesPermitidas());
+  const [minimoCumplido, setMinimoCumplido] = useState(false);
+  const [terminada, setTerminada] = useState(false);
+  const saliendo = minimoCumplido && !cargando;
+
+  useEffect(() => {
+    if (!activa) return;
+    const espera = window.setTimeout(() => setMinimoCumplido(true), INTRO_MINIMO_MS);
+    return () => window.clearTimeout(espera);
+  }, [activa]);
+
+  useEffect(() => {
+    if (!saliendo) return;
+    const fundido = window.setTimeout(() => setTerminada(true), INTRO_SALIDA_MS);
+    return () => window.clearTimeout(fundido);
+  }, [saliendo]);
+
+  if (!activa || terminada) return null;
+  return (
+    <div
+      className={saliendo ? "sgt-intro sgt-intro--saliendo" : "sgt-intro"}
+      role="status"
+      aria-label="Cargando SGT"
+      data-testid="pantalla-carga"
+    >
+      <img className="sgt-intro__logo" src={logoSgt} alt="SGT" width={451} height={160} />
+      <p className="sgt-intro__texto">Bienvenido a SGT</p>
+    </div>
+  );
+}
+
 export interface AppProps {
   /** Cliente inyectable para Tauri y pruebas. */
   client?: SgtClient;
@@ -314,6 +359,8 @@ export function App({ client, initialSearch }: AppProps = {}) {
       <div className="sgt-pantalla">
         <AppShell initialSearch={search} />
         <BotonSonido silenciado={silenciado} onAlternar={alternarSilencio} />
+        {/* Las ventanas extra abren con ?vista=…; la principal arranca sin vista. */}
+        <PantallaCarga alIniciar={resolverVistaDesdeUrl(search) === null} />
       </div>
       <FiltroPantalla />
     </SgtProvider>

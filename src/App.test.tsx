@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App } from "./App";
+import { App, INTRO_MINIMO_MS, INTRO_SALIDA_MS } from "./App";
 import { createMockSgtClient } from "./services/mockSgtClient";
 import type { SgtClient } from "./services/sgtClient";
 import type { AppError } from "./types/sgt";
@@ -64,5 +64,42 @@ describe("App — selector de vistas, query params y error crítico", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(screen.getByRole("alert").textContent).toContain("BASE_DATOS_CORRUPTA");
     expect(screen.getByRole("alert").textContent).toContain("Archivo de base de datos ilegible.");
+  });
+});
+
+describe("App — pantalla de carga", () => {
+  it("no sale en las ventanas que se abren después con ?vista=…", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+    try {
+      render(<App client={createMockSgtClient()} initialSearch="?vista=cajero" />);
+      await screen.findByRole("heading", { name: "Vista Cajero" });
+      expect(screen.queryByTestId("pantalla-carga")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("muestra el logo y la bienvenida, se desvanece al cargar y deja ver la página", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+    try {
+      render(<App client={createMockSgtClient()} />);
+      const intro = screen.getByTestId("pantalla-carga");
+      expect(screen.getByRole("img", { name: "SGT" })).toBeTruthy();
+      expect(screen.getByText("Bienvenido a SGT")).toBeTruthy();
+
+      // Aunque el estado ya cargó, espera el mínimo antes de desvanecerse.
+      await screen.findByRole("button", { name: "Entrar como Cliente" });
+      expect(intro.className).not.toContain("--saliendo");
+
+      await act(async () => vi.advanceTimersByTime(INTRO_MINIMO_MS));
+      expect(intro.className).toContain("sgt-intro--saliendo");
+
+      await act(async () => vi.advanceTimersByTime(INTRO_SALIDA_MS));
+      expect(screen.queryByTestId("pantalla-carga")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });
