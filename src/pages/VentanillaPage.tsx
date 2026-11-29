@@ -14,6 +14,8 @@ import type { SeccionCajero } from "../layouts/VentanillaLayout";
 import { useSgt } from "../state/sgtContext";
 import type { EstadoTurno, Turno, Ventanilla, VentanillaId } from "../types/sgt";
 import { fraseDeTurno } from "./conversaciones";
+import { tipoUsuario } from "./salaEspera";
+import type { TipoUsuario } from "./salaEspera";
 
 /**
  * Decisión del cajero sobre el cliente en cabina. Los dos veredictos finalizan la atención
@@ -32,12 +34,12 @@ const SELLOS: Record<Veredicto, { texto: string; sprite: string }> = {
 
 type FiltroHistorial = "TODOS" | EstadoTurno;
 
-const SPRITES_USUARIOS: ReadonlyArray<string> = [
-  spriteUser2,
-  spriteUser4,
-  spriteUser3,
-  spriteUser1,
-];
+const SPRITES_USUARIOS: Record<TipoUsuario, string> = {
+  basico: spriteUser1,
+  vaquero: spriteUser2,
+  pintor: spriteUser3,
+  mago: spriteUser4,
+};
 
 const FILTROS_HISTORIAL: ReadonlyArray<{ valor: FiltroHistorial; etiqueta: string }> = [
   { valor: "TODOS", etiqueta: "Todos" },
@@ -48,13 +50,11 @@ const FILTROS_HISTORIAL: ReadonlyArray<{ valor: FiltroHistorial; etiqueta: strin
 ];
 
 /**
- * Selecciona de forma determinista el sprite del ciudadano según su secuencia,
- * priorizando `USER-2.png` para que conserve la misma apariencia desde la cola
- * hasta la ventanilla de atención.
+ * Sprite del ciudadano según su secuencia, con la misma regla que la Vista Cliente
+ * (`tipoUsuario`): así un turno es el mismo personaje en la sala, la cola y la cabina.
  */
 function obtenerSpritePorSecuencia(secuencia: number): string {
-  const base = Number.isFinite(secuencia) && secuencia >= 1 ? Math.floor(secuencia - 1) : 0;
-  return SPRITES_USUARIOS[base % SPRITES_USUARIOS.length];
+  return SPRITES_USUARIOS[tipoUsuario(secuencia)];
 }
 
 /**
