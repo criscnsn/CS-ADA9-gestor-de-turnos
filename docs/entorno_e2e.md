@@ -19,7 +19,9 @@ Este documento describe los requisitos previos por sistema operativo, la arquite
 | `.github/workflows/ci.yml` | Job `e2e` sobre `ubuntu-latest` con `xvfb-run -a` + `webkit2gtk-driver` + `tauri-driver`. |
 
 ### Aislamiento de datos entre pruebas
-Antes de cada sesión (`beforeSession`), `e2e/wdio.conf.mjs` crea un directorio temporal limpio (`os.tmpdir()/sgt-e2e-data-*`) y lo inyecta al proceso de `tauri-driver` mediante `XDG_DATA_HOME` / `APPDATA` / `LOCALAPPDATA`, eliminándolo en `afterSession`. Así cada suite parte de una base SQLite vacía sin alterar los datos locales del desarrollador.
+Antes de cada sesión (`beforeSession`), `e2e/wdio.conf.mjs` crea un directorio temporal limpio (`os.tmpdir()/sgt-e2e-data-*`) y lo pasa a la aplicación mediante la variable `SGT_DATA_DIR`, eliminándolo en `afterSession`. Así cada suite parte de una base SQLite vacía sin alterar los datos locales del desarrollador.
+
+La aplicación abre `sgt.db` dentro de `SGT_DATA_DIR` si está definida y, si no, en `app_data_dir()` (`src-tauri/src/comandos.rs`). Se usa una variable propia porque en Windows Tauri resuelve `app_data_dir()` con `SHGetKnownFolderPath` e ignora `APPDATA`/`LOCALAPPDATA`: sin ella, las pruebas escribirían en la base real del desarrollador. En Linux también se fija `XDG_DATA_HOME` como respaldo.
 
 > **Nota para selectores y aserciones en `#12-B`:** La hoja de estilos del SGT aplica `text-transform: uppercase` en títulos y botones. Por especificación W3C WebDriver, `element.getText()` devuelve el texto renderizado en mayúsculas (p. ej. `"SISTEMA DE GESTIÓN DE TURNOS (SGT)"`), mientras que los selectores XPath por texto (`$("button=Entrar como Cliente")`) comparan contra el nodo DOM original. Usa expresiones insensibles a mayúsculas (`/texto/i`) al validar `getText()`.
 
@@ -50,8 +52,15 @@ Antes de cada sesión (`beforeSession`), `e2e/wdio.conf.mjs` crea un directorio 
 
 ### Windows
 `tauri-driver` delega en **Microsoft Edge WebDriver (`msedgedriver.exe`)**, cuya versión debe coincidir con la versión instalada de Microsoft Edge / WebView2:
-1. Revisar la versión de Edge en `edge://settings/help`.
-2. Descargar `msedgedriver.exe` correspondiente desde el portal oficial de Microsoft Edge WebDriver y asegurarse de que esté disponible en el `PATH`.
+1. Revisar la versión de WebView2 en PowerShell:
+   ```powershell
+   (Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}").pv
+   ```
+2. Descargar `msedgedriver.exe` de esa misma versión desde el portal oficial de Microsoft Edge WebDriver (`https://msedgedriver.microsoft.com/<versión>/edgedriver_win64.zip`).
+3. Ponerlo en el `PATH` o indicar su ruta en `TAURI_NATIVE_DRIVER` (Git Bash):
+   ```bash
+   TAURI_NATIVE_DRIVER="C:/ruta/a/msedgedriver.exe" pnpm test:e2e
+   ```
 
 ### macOS *(limitación oficial de `tauri-driver`)*
 `WKWebView` en macOS no expone un controlador WebDriver de escritorio compatible con `tauri-driver`. Por ello:
@@ -92,6 +101,8 @@ pnpm test:e2e:web
 | `SGT_TAURI_BIN` | `src-tauri/target/debug/gestor-de-turnos[.exe]` | Ruta personalizada al ejecutable compilado de Tauri. |
 | `TAURI_DRIVER_BIN` | `~/.cargo/bin/tauri-driver` o `tauri-driver` | Ruta al ejecutable `tauri-driver`. |
 | `TAURI_DRIVER_PORT` | `4444` | Puerto TCP local donde escucha `tauri-driver`. |
+| `TAURI_NATIVE_DRIVER` | (busca en el `PATH`) | Ruta al WebDriver nativo que usa `tauri-driver` (`msedgedriver.exe` en Windows). |
+| `SGT_DATA_DIR` | `app_data_dir()` | Carpeta donde la app abre `sgt.db`. La configuración E2E la fija sola en un directorio temporal por sesión; no hace falta definirla a mano. |
 | `WDIO_LOG_LEVEL` | `warn` | Nivel de bitácora de WebdriverIO (`trace`, `debug`, `info`, `warn`, `error`). |
 | `WDIO_BASE_URL` | `http://127.0.0.1:1420` | URL base utilizada únicamente cuando se corre `pnpm test:e2e:web`. |
 
@@ -117,3 +128,12 @@ Ejecución validada contra el binario nativo `src-tauri/target/debug/gestor-de-t
 | `cancelacion-confirmacion.e2e.mjs` | Vista Cliente (`T-0001` y `T-0002` → `Cancelar` en `T-0001` → `No, mantener turno` conserva ambos turnos → `Cancelar` + `Sí, cancelar` retira `T-0001` y deja `T-0002` en 1.º lugar) → Vista Cajero (`Asignar siguiente` omite `T-0001` y toma `T-0002`) → `Historial` (`T-0001` `Cancelado` y `T-0002` `En atención`). | `RF-08`, `RN-09`, `RNF-U01`, `RNF-U04`, `CV-05`, `CV-10` | `PASS` (`1m 11.7s`) |
 
 **Resumen de corrida completa:** `Spec Files: 3 passed, 3 total (100% completed)`.
+
+### Validación en Windows
+
+Corrida contra el binario nativo `src-tauri/target/debug/gestor-de-turnos.exe` en Windows 11 (`tauri-driver` + `msedgedriver` 158.0.4370.45 = versión de WebView2), con la base aislada en `SGT_DATA_DIR`; la `sgt.db` real del usuario quedó sin cambios:
+
+| Modo | Comando | Resultado |
+| :--- | :--- | :--- |
+| Nativo (Tauri + SQLite) | `TAURI_NATIVE_DRIVER="C:/ruta/msedgedriver.exe" pnpm test:e2e` | `3 passed` (arranque `4s`, atención completa `8.6s`, cancelación `10.5s`) |
+| Web (Vite + mock, Chrome) | `pnpm test:e2e:web` | `3 passed` (arranque `4.4s`, atención completa `8.8s`, cancelación `10.4s`) |

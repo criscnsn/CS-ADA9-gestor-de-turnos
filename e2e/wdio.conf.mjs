@@ -151,11 +151,14 @@ export function crearConfigWdio({ modo = process.env.WDIO_MODO ?? "tauri" } = {}
         const port = Number(url.port || 80);
         const yaActivo = await puertoAbierto(host, port);
         if (!yaActivo) {
-          const comandoPnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+          // Vite se lanza con el mismo Node y no con `pnpm.cmd`: en Windows, Node 18.20+/20.12+
+          // rechaza ejecutar .cmd sin shell (`spawn EINVAL`) y, con shell, matar el proceso
+          // dejaría a Vite huérfano.
+          const binVite = path.join(RAIZ_PROYECTO, "node_modules", "vite", "bin", "vite.js");
           let errorVite = null;
           viteProc = spawn(
-            comandoPnpm,
-            ["exec", "vite", "--host", host, "--port", String(port), "--strictPort"],
+            process.execPath,
+            [binVite, "--host", host, "--port", String(port), "--strictPort"],
             {
               cwd: RAIZ_PROYECTO,
               stdio: ["ignore", "ignore", "pipe"],
@@ -195,14 +198,21 @@ export function crearConfigWdio({ modo = process.env.WDIO_MODO ?? "tauri" } = {}
       const comandoDriver = resolverBinarioTauriDriver();
       let stderrDriver = "";
 
-      tauriDriverProc = spawn(comandoDriver, ["--port", String(PUERTO_TAURI_DRIVER)], {
+      // En Windows, `tauri-driver` busca `msedgedriver.exe` en el PATH; se puede indicar otra ruta.
+      const argsDriver = ["--port", String(PUERTO_TAURI_DRIVER)];
+      if (process.env.TAURI_NATIVE_DRIVER) {
+        argsDriver.push("--native-driver", process.env.TAURI_NATIVE_DRIVER);
+      }
+
+      tauriDriverProc = spawn(comandoDriver, argsDriver, {
         cwd: RAIZ_PROYECTO,
         stdio: ["ignore", "ignore", "pipe"],
         env: {
           ...process.env,
+          // La app abre sgt.db en SGT_DATA_DIR (ver `comandos.rs`). Es la única vía que aísla la
+          // base en Windows, donde Tauri ignora APPDATA; XDG_DATA_HOME queda como respaldo en Linux.
+          SGT_DATA_DIR: dirDatosTemporal,
           XDG_DATA_HOME: dirDatosTemporal,
-          APPDATA: dirDatosTemporal,
-          LOCALAPPDATA: dirDatosTemporal,
           WEBKIT_DISABLE_DMABUF_RENDERER: process.env.WEBKIT_DISABLE_DMABUF_RENDERER ?? "1",
         },
       });
