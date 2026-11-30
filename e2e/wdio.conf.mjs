@@ -141,7 +141,7 @@ export function crearConfigWdio({ modo = process.env.WDIO_MODO ?? "tauri" } = {}
     reporters: ["spec"],
     mochaOpts: {
       ui: "bdd",
-      timeout: 60000,
+      timeout: 120000,
     },
 
     onPrepare: async () => {

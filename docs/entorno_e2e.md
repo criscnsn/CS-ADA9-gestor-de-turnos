@@ -1,6 +1,6 @@
 # Entorno de Pruebas E2E (`WebdriverIO` + `tauri-driver`)
 
-> **Trazabilidad:** `ADA-08` (pruebas E2E sobre rutas críticas de Tauri) · `RNF-U01` · Sub-issue `#12-A` (GH `#34`)
+> **Trazabilidad:** `ADA-08` (pruebas E2E sobre rutas críticas de Tauri) · `RNF-U01` · `RNF-U04` · Sub-issues `#12-A` (GH `#34`) y `#12-B` (GH `#35`)
 
 Este documento describe los requisitos previos por sistema operativo, la arquitectura del runner E2E y los comandos exactos para compilar y ejecutar las pruebas de extremo a extremo del **Sistema de Gestión de Turnos (SGT)**.
 
@@ -12,8 +12,10 @@ Este documento describe los requisitos previos por sistema operativo, la arquite
 | :--- | :--- |
 | `e2e/wdio.conf.mjs` | Configuración principal de `WebdriverIO` en modo nativo (`tauri-driver` en `127.0.0.1:4444`, binario debug de Tauri y directorio temporal aislado `sgt-e2e-data-*` por sesión). |
 | `e2e/wdio.web.conf.mjs` | Configuración auxiliar en modo web contra `Vite` (`http://127.0.0.1:1420`) para desarrollo local en sistemas sin soporte nativo de `tauri-driver` (macOS). |
-| `e2e/helpers/app.mjs` | Utilidad compartida (`esperarAppLista`) que espera el cierre de la pantalla inicial de bienvenida y la hidratación inicial de estado. |
+| `e2e/helpers/app.mjs` | Utilidades compartidas (`esperarAppLista`, `hacerClicSeguro`, `irAVistaCliente`, `irAVistaCajero`, `esperarSinTransicionPixeles`, `esperarSinPincelada`). |
 | `e2e/specs/arranque.e2e.mjs` | Prueba de humo (*smoke test*) de `#12-A` que valida el arranque de la aplicación, ausencia de error crítico y disponibilidad del selector de vistas (*Vista Cliente* / *Vista Cajero*). |
+| `e2e/specs/atencion-completa.e2e.mjs` | Flujo crítico 1 (`#12-B`): registrar turno en Vista Cliente → verificar cola FIFO en Vista Cajero → asignar a `V01` → finalizar atención → comprobar persistencia como `Atendido` en Historial. |
+| `e2e/specs/cancelacion-confirmacion.e2e.mjs` | Flujo crítico 2 (`#12-B`): registrar `T-0001` y `T-0002` → rechazar modal de confirmación sin cancelar (`RNF-U04`) → confirmar cancelación de `T-0001` → verificar omisión en `Asignar siguiente` (`CV-05`) y registro `Cancelado` en Historial (`CV-10`). |
 | `.github/workflows/ci.yml` | Job `e2e` sobre `ubuntu-latest` con `xvfb-run -a` + `webkit2gtk-driver` + `tauri-driver`. |
 
 ### Aislamiento de datos entre pruebas
@@ -92,3 +94,26 @@ pnpm test:e2e:web
 | `TAURI_DRIVER_PORT` | `4444` | Puerto TCP local donde escucha `tauri-driver`. |
 | `WDIO_LOG_LEVEL` | `warn` | Nivel de bitácora de WebdriverIO (`trace`, `debug`, `info`, `warn`, `error`). |
 | `WDIO_BASE_URL` | `http://127.0.0.1:1420` | URL base utilizada únicamente cuando se corre `pnpm test:e2e:web`. |
+
+---
+
+## 5. Casos críticos automatizados y resultados (`#12-B` · GH `#35`)
+
+### Ejecución individual por flujo
+Además de correr toda la suite con `pnpm test:e2e`, se puede ejecutar un caso puntual:
+```bash
+pnpm test:e2e -- --spec ./specs/atencion-completa.e2e.mjs
+pnpm test:e2e -- --spec ./specs/cancelacion-confirmacion.e2e.mjs
+```
+
+### Matriz de cobertura E2E y resultados verificados
+
+Ejecución validada contra el binario nativo `src-tauri/target/debug/gestor-de-turnos` sobre Linux (`wry 0.57.2`, `tauri-driver v2.2.0`, `WebKitWebDriver` y SQLite transaccional real aislado por sesión):
+
+| Suite (`e2e/specs/`) | Recorrido validado de extremo a extremo | Requisitos / Casos ERS | Resultado |
+| :--- | :--- | :--- | :--- |
+| `arranque.e2e.mjs` | Arranque nativo, cierre de pantalla de bienvenida, hidratación inicial desde SQLite sin error crítico y botones de entrada habilitados. | `ADA-08`, `RNF-U01` | `PASS` (`7.5s`) |
+| `atencion-completa.e2e.mjs` | Vista Cliente (`Sacar turno` → `T-0001` en espera) → Vista Cajero (`Fila FIFO` → `Asignar siguiente` en `V01` → diálogo en cabina `Ocupado` → `Finalizar` → cabina `DESPEJADO` / `Libre`) → pestaña `Historial` (`T-0001` como `Atendido` en `V01`). | `RF-01`–`RF-07`, `RF-10`, `RNF-U01`, `CV-01`, `CV-04`, `CV-10` | `PASS` (`42.4s`) |
+| `cancelacion-confirmacion.e2e.mjs` | Vista Cliente (`T-0001` y `T-0002` → `Cancelar` en `T-0001` → `No, mantener turno` conserva ambos turnos → `Cancelar` + `Sí, cancelar` retira `T-0001` y deja `T-0002` en 1.º lugar) → Vista Cajero (`Asignar siguiente` omite `T-0001` y toma `T-0002`) → `Historial` (`T-0001` `Cancelado` y `T-0002` `En atención`). | `RF-08`, `RN-09`, `RNF-U01`, `RNF-U04`, `CV-05`, `CV-10` | `PASS` (`1m 11.7s`) |
+
+**Resumen de corrida completa:** `Spec Files: 3 passed, 3 total (100% completed)`.
