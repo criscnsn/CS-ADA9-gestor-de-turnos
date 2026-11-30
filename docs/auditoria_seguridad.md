@@ -33,6 +33,14 @@ pnpm audit
   cd src-tauri
   cargo audit
   ```
+* **Hallazgos resueltos durante la auditoría (3 vulnerabilidades `medium` → 0 vulnerabilidades):**
+  1. **`RUSTSEC-2026-0594`** (`cookie 0.18.2`, CVSS 6.5 *medium*): resuelta actualizando `cookie` a **`0.18.3`**.
+  2. **`RUSTSEC-2026-0459`** (`libsqlite3-sys 0.30.1`, CVE-2026-119375, CVSS 6.8 *medium*): resuelta actualizando `rusqlite` de `0.32` a **`0.41.1`** (`libsqlite3-sys` `0.30.1` → **`0.39.1`**, con SQLite embebido `>= 3.54.0`).
+  3. **`RUSTSEC-2026-0592`** (`url 2.5.8`, *medium*): resuelta actualizando `url` a **`2.5.9`**.
+  * Tras actualizar `src-tauri/Cargo.toml` y `src-tauri/Cargo.lock`, se reejecutó toda la suite Rust (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` con y sin `--features test-fault-injection`, y `cargo doc --no-deps`) confirmando **0 regresiones**.
+* **Advertencias permitidas documentadas (6 `warnings` sin vulnerabilidad bloqueante):**
+  * `RUSTSEC-2026-0543` (`chrono 0.4.45`, *unmaintained*, sin versión parcheada): usado exclusivamente para lectura de reloj local y formato de fecha ISO-8601; no expone superficie remota.
+  * `RUSTSEC-2024-0370` (`proc-macro-error 1.0.4`), `RUSTSEC-2026-0371` (`zbus_names 4.3.5`), `RUSTSEC-2026-0370` (`zvariant 5.15.1`), `RUSTSEC-2026-0372` (`zvariant_derive 5.15.1`) y `RUSTSEC-2024-0429` (`glib 0.18.5`, *unsound* en `VariantStrIter`): dependencias transitivas internas del ecosistema **Tauri v2 / GTK3 / D-Bus (Linux)** no invocadas directamente por el SGT; se mantienen monitoreadas hasta que Tauri v2 actualice su pila GTK/D-Bus.
 * **Verificación en CI:** Se adjunta la evidencia de la ejecución en verde del job `security` en el Pull Request correspondiente.
 
 ---
