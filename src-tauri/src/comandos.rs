@@ -14,7 +14,8 @@
 //! preservar el orden estricto de publicación respecto al orden de commits entre
 //! ventanas concurrentes (`RI-02`).
 
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::Value;
@@ -109,9 +110,25 @@ pub fn construir_estado_app_en_ruta(ruta: impl AsRef<Path>) -> EstadoApp {
     Arc::new(Mutex::new(iniciar_sgt_en_ruta(ruta)))
 }
 
-/// Resuelve `app_data_dir()/sgt.db` en el runtime de Tauri e inicializa [`EstadoApp`].
+/// Variable de entorno que reemplaza `app_data_dir()` como carpeta de `sgt.db`.
+///
+/// La usan las pruebas E2E para abrir una base vacía y aislada por sesión: en Windows Tauri
+/// resuelve `app_data_dir()` con `SHGetKnownFolderPath` e ignora `APPDATA`.
+pub const VARIABLE_DIR_DATOS: &str = "SGT_DATA_DIR";
+
+/// Carpeta indicada en [`VARIABLE_DIR_DATOS`], si viene definida y no vacía.
+fn dir_datos_desde_entorno(valor: Option<OsString>) -> Option<PathBuf> {
+    valor.filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// Resuelve `sgt.db` dentro de [`VARIABLE_DIR_DATOS`] o, si no está definida, de
+/// `app_data_dir()` en el runtime de Tauri, e inicializa [`EstadoApp`].
 pub fn inicializar_estado_app<R: Runtime>(app: &AppHandle<R>) -> EstadoApp {
-    match app.path().app_data_dir() {
+    let directorio = match dir_datos_desde_entorno(std::env::var_os(VARIABLE_DIR_DATOS)) {
+        Some(dir) => Ok(dir),
+        None => app.path().app_data_dir(),
+    };
+    match directorio {
         Ok(directorio) => construir_estado_app_en_ruta(directorio.join(db::DEFAULT_DB_FILENAME)),
         Err(err) => Arc::new(Mutex::new(Err(AppError {
             codigo: CodigoError::ErrorPersistencia,
@@ -361,6 +378,16 @@ pub fn cambiar_estado_ventanilla<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sgt_data_dir_reemplaza_app_data_dir_solo_si_tiene_valor() {
+        assert_eq!(
+            dir_datos_desde_entorno(Some(OsString::from("C:/tmp/sgt-e2e"))),
+            Some(PathBuf::from("C:/tmp/sgt-e2e"))
+        );
+        assert_eq!(dir_datos_desde_entorno(Some(OsString::new())), None);
+        assert_eq!(dir_datos_desde_entorno(None), None);
+    }
     use crate::models::EstadoTurno;
     use VentanillaId::{V01, V03};
     use serde_json::json;
