@@ -93,7 +93,11 @@ jobs:
       - name: Instalar dependencias de sistema y WebKitWebDriver (Linux)
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb webkit2gtk-driver
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
+          # Ubuntu 26.04+ renombró webkit2gtk-driver a webkitgtk-webdriver; se intenta el nuevo
+          # y, si no existe (Ubuntu 24.04), el anterior. Ambos instalan /usr/bin/WebKitWebDriver.
+          sudo apt-get install -y webkitgtk-webdriver || sudo apt-get install -y webkit2gtk-driver
+          which WebKitWebDriver
       - name: Instalar tauri-driver
         uses: taiki-e/install-action@v2
         with:

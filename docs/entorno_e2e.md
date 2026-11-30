@@ -16,7 +16,7 @@ Este documento describe los requisitos previos por sistema operativo, la arquite
 | `e2e/specs/arranque.e2e.mjs` | Prueba de humo (*smoke test*) de `#12-A` que valida el arranque de la aplicación, ausencia de error crítico y disponibilidad del selector de vistas (*Vista Cliente* / *Vista Cajero*). |
 | `e2e/specs/atencion-completa.e2e.mjs` | Flujo crítico 1 (`#12-B`): registrar turno en Vista Cliente → verificar cola FIFO en Vista Cajero → asignar a `V01` → finalizar atención → comprobar persistencia como `Atendido` en Historial. |
 | `e2e/specs/cancelacion-confirmacion.e2e.mjs` | Flujo crítico 2 (`#12-B`): registrar `T-0001` y `T-0002` → rechazar modal de confirmación sin cancelar (`RNF-U04`) → confirmar cancelación de `T-0001` → verificar omisión en `Asignar siguiente` (`CV-05`) y registro `Cancelado` en Historial (`CV-10`). |
-| `.github/workflows/ci.yml` | Job `e2e` sobre `ubuntu-latest` con `xvfb-run -a` + `webkit2gtk-driver` + `tauri-driver`. |
+| `.github/workflows/ci.yml` | Job `e2e` sobre `ubuntu-latest` con `xvfb-run -a` + `WebKitWebDriver` (`webkitgtk-webdriver` o `webkit2gtk-driver` según la versión de Ubuntu) + `tauri-driver`. |
 
 ### Aislamiento de datos entre pruebas
 Antes de cada sesión (`beforeSession`), `e2e/wdio.conf.mjs` crea un directorio temporal limpio (`os.tmpdir()/sgt-e2e-data-*`) y lo pasa a la aplicación mediante la variable `SGT_DATA_DIR`, eliminándolo en `afterSession`. Así cada suite parte de una base SQLite vacía sin alterar los datos locales del desarrollador.
@@ -42,7 +42,8 @@ La aplicación abre `sgt.db` dentro de `SGT_DATA_DIR` si está definida y, si no
 - **Ubuntu / Debian:**
   ```bash
   sudo apt-get update
-  sudo apt-get install -y webkit2gtk-driver xvfb
+  # Ubuntu 26.04+ (en 24.04 y anteriores el paquete se llama webkit2gtk-driver)
+  sudo apt-get install -y webkitgtk-webdriver xvfb
   ```
 - **Fedora:**
   ```bash
