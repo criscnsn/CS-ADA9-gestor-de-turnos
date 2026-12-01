@@ -97,7 +97,7 @@ Resultados consolidados del *Plan de comprobación para las próximas tres seman
 
 | Integrante | Documentos / secciones revisadas | Fecha de revisión | Estado |
 | :--- | :--- | :--- | :---: |
-| Ayuso Contreras Gael Antonio | `docs/extensiones_ers.md`, `docs/auditoria_seguridad.md`, `docs/revision_final.md` | *[Confirmar fecha]* | Pendiente |
+| Ayuso Contreras Gael Antonio | `docs/extensiones_ers.md`, `docs/auditoria_seguridad.md`, `docs/revision_final.md` | 2026-12-01 | Revisado |
 | Cauich Uicab Daniel Alejandro | `docs/revision_final.md`, `docs/entorno_e2e.md`, indicadores ADA-08 y verificación `RC-07` | 2026-11-30 | Revisado |
 | Cen Santana Cristopher Israel | `README.md`, `docs/extensiones_ers.md`, `docs/trazabilidad.md`, `docs/revision_final.md` | 2026-11-30 | Revisado |
 | Gervacio de la Paz Diego | `docs/trazabilidad.md`, `docs/entorno_e2e.md`, `docs/revision_final.md` (secciones 2.3 y 2.4) | 2026-11-30 | Revisado |
