@@ -1,6 +1,3 @@
-Responsable: Gael Antonio Ayuso Contreras
-Descripcion: Documento que justifica y explica las extensiones controladas implementadas sobre el ERS base (ERS-SGT-001): RF-13 (habilitar/inhabilitar ventanillas), persistencia local con SQLite embebido (rusqlite) y arquitectura multiventana local (Vista Cliente / Vista Cajero), demostrando compatibilidad total con RC-01–RC-07, CV-01–CV-10 y la Sección 2.3 (Alcance excluido). Al revisar y aprobar, eliminar estas dos líneas iniciales.
-
 # Extensiones al ERS Base y Compatibilidad (`ERS-SGT-001`)
 
 > **Proyecto:** Sistema de Gestión de Turnos (SGT) · **Especificación base:** `ERS-SGT-001` v1.0 (ADA-09)
