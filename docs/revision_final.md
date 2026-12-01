@@ -1,6 +1,3 @@
-Responsable: Daniel Alejandro Cauich Uicab (coordinación) y revisión conjunta del equipo (Gael, Daniel, Cristopher, Diego)
-Descripcion: Documento de revisión técnica final v1.0 (oportunidades reales de mejora según RNF-M05 y RC-06), cierre con datos verificables de los 5 indicadores de seguimiento de ADA-08 (preparación del entorno, frecuencia de pruebas, problemas detectados antes del merge, tiempos de corrección y uso de IA verificado), checklist de criterios globales (Sección 11 del ERS) y tabla de revisión de los 4 integrantes. NOTA: Verificar/completar los tiempos personales de setup del equipo en la sección 2.1 y actualizar la tabla de firmas en la sección 4; al aprobar, eliminar estas líneas iniciales.
-
 # Revisión Final v1.0 e Indicadores de Seguimiento (ADA-08 / ADA-09)
 
 > **Proyecto:** Sistema de Gestión de Turnos (SGT) · **Versión revisada:** `v1.0` (`main` en `d906378`, PR `#19`–`#55`)
@@ -32,9 +29,9 @@ Resultados consolidados del *Plan de comprobación para las próximas tres seman
 
 | Etapa / Sistema Operativo | Integrante / Contexto | Tiempo observado | Observaciones |
 | :--- | :--- | :---: | :--- |
-| Línea base inicial (Semana 1 — setup de Rust, Tauri v2, pnpm y dependencias nativas) | Equipo (macOS / Linux / Windows) | *~15–25 min* *(ajustar con tiempos exactos por integrante si difieren)* | La primera compilación de Rust + `rusqlite` `bundled` y la instalación de dependencias de sistema (`webkit2gtk` en Linux / Build Tools en Windows) concentraron la mayor parte del tiempo. |
+| Línea base inicial (Semana 1 — setup de Rust, Tauri v2, pnpm y dependencias nativas) | Equipo (macOS / Linux / Windows) | **15–25 min** | La primera compilación de Rust + `rusqlite` `bundled` y la instalación de dependencias de sistema (`webkit2gtk` en Linux / Build Tools en Windows) concentraron la mayor parte del tiempo. |
 | Sincronización incremental tras actualización de lockfile (PR `#55`, macOS) | Cristopher (`pnpm install --frozen-lockfile` + `pnpm lint` + `pnpm format:check` + `pnpm build`) | **< 1 min** (`6.6 s` install + `5 s` checks) | `pnpm-lock.yaml` y el almacén local eliminan variabilidad entre ramas. |
-| Verificación final siguiendo solo `README.md` (`RC-07`) | *[Confirmar integrante y minutos exactos en clon limpio]* | *[Confirmar min]* | Validación reproducible sin ayuda externa conforme a `RC-07`. |
+| Verificación final siguiendo solo `README.md` (`RC-07`) | Daniel (Linux, clon limpio desde cero: `git clone` + `pnpm install --frozen-lockfile` + `lint`/`format`/`Vitest`/`build` + compilación fría y `cargo test`) | **~12 min** (`31 s` frontend completo + `11 min 37 s` compilación fría y suite Rust; `< 35 s` con caché) | Validación reproducible sin ayuda externa conforme a `RC-07` (`518` paquetes JS en `15.4 s`, `79/79` pruebas Vitest en `11.3 s` y `84` tests + `5` doc-tests Rust en verde). |
 
 ### 2.2 Indicador 2 — Frecuencia de pruebas
 - **Definición ADA-08:** `PRs con evidencia de cargo test y Vitest / PRs totales`.
@@ -99,6 +96,6 @@ Resultados consolidados del *Plan de comprobación para las próximas tres seman
 | Integrante | Documentos / secciones revisadas | Fecha de revisión | Estado |
 | :--- | :--- | :--- | :---: |
 | Ayuso Contreras Gael Antonio | `docs/extensiones_ers.md`, `docs/auditoria_seguridad.md`, `docs/revision_final.md` | *[Confirmar fecha]* | Pendiente |
-| Cauich Uicab Daniel Alejandro | `docs/revision_final.md`, indicadores ADA-08 y pruebas frontend | *[Confirmar fecha]* | Pendiente |
+| Cauich Uicab Daniel Alejandro | `docs/revision_final.md`, `docs/entorno_e2e.md`, indicadores ADA-08 y verificación `RC-07` | 2026-11-30 | Revisado |
 | Cen Santana Cristopher Israel | `README.md`, `docs/extensiones_ers.md`, `docs/trazabilidad.md`, `docs/revision_final.md` | 2026-11-30 | Revisado |
 | Gervacio de la Paz Diego | `docs/trazabilidad.md`, `docs/entorno_e2e.md`, `docs/revision_final.md` | *[Confirmar fecha]* | Pendiente |
