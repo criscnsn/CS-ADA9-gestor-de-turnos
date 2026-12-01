@@ -1,4 +1,4 @@
-Responsable:
+Responsable: Diego Gervacio de la Paz
 Descripcion: Matriz de trazabilidad completa que vincula el 100 % de los requisitos del ERS (RF-01–RF-12, extensión RF-13, RN-01–RN-10, RI-01–RI-03, RD-01–RD-03, RNF-U/S/M/R/P, RC-01–RC-07 y CV-01–CV-10) con los issues del proyecto, PRs integrados en main (#19–#55), archivos de implementación y pruebas ejecutables. Al revisar y aprobar, eliminar estas dos líneas iniciales.
 
 # Matriz de Trazabilidad Completa (`ERS-SGT-001` ↔ Issues, PRs y Pruebas)

@@ -1,4 +1,4 @@
-Responsable:
+Responsable: Daniel Alejandro Cauich Uicab (coordinación) y revisión conjunta del equipo (Gael, Daniel, Cristopher, Diego)
 Descripcion: Documento de revisión técnica final v1.0 (oportunidades reales de mejora según RNF-M05 y RC-06), cierre con datos verificables de los 5 indicadores de seguimiento de ADA-08 (preparación del entorno, frecuencia de pruebas, problemas detectados antes del merge, tiempos de corrección y uso de IA verificado), checklist de criterios globales (Sección 11 del ERS) y tabla de revisión de los 4 integrantes. NOTA: Verificar/completar los tiempos personales de setup del equipo en la sección 2.1 y actualizar la tabla de firmas en la sección 4; al aprobar, eliminar estas líneas iniciales.
 
 # Revisión Final v1.0 e Indicadores de Seguimiento (ADA-08 / ADA-09)
