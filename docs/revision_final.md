@@ -50,8 +50,10 @@ Resultados consolidados del *Plan de comprobación para las próximas tres seman
 | :--- | :---: | :--- | :--- |
 | **Entorno CI / compatibilidad multiplataforma** | **3** | PR `#53` (`1400a56`: aislamiento `SGT_DATA_DIR` en Windows y arranque Vite sin `pnpm.cmd`; `9a3910d`: cambio de paquete `webkitgtk-webdriver` en Ubuntu 26.04); PR `#55` (`7054e5b`: desalineación de `@tauri-apps/api` con crate `tauri 2.13`). | Evitó integrar configuraciones rotas en Linux/Windows que sí funcionaban en el equipo local del autor. |
 | **Seguridad y dependencias (`cargo audit`)** | **3 CVEs** *(1 PR)* | PR `#55` (`41940fe`): job `security` detectó `RUSTSEC-2026-0594` (`cookie`), `RUSTSEC-2026-0459` (`libsqlite3-sys` / SQLite CVE-2026-119375) y `RUSTSEC-2026-0592` (`url`), parcheados antes del merge. | La auditoría automatizada en CI identificó vulnerabilidades reales en dependencias transitivas antes de cerrar v1.0. |
-| **Integración / conflictos y bugs funcionales en revisión** | **3** | PR `#47` (`32a5ab3`: resolución limpia de conflicto en `App.css` entre `#09` y `#10`); `92494ea` (*hotfix `#30`*: consistencia de personaje por turno entre Vista Cliente y Vista Cajero); PR `#45` / `61f275d` (integración de comandos IPC con `RepositorioSqlite` real). | Permitió corregir discrepancias visuales y de integración sin degradar `main`. |
+| **Integración / conflictos y bugs funcionales en revisión** | **2** | PR `#47` (`32a5ab3`: resolución de conflicto en `App.css` al unir `#09` y `#10`); PR `#29` (`61f275d`: integración de comandos IPC con `RepositorioSqlite` real). | Permitió corregir discrepancias visuales y de integración sin degradar `main`. |
 | **Diseño / legibilidad en revisión humana** | **1** | PR `#49` (`f44a658`): simplificación a acordeón nativo `<details>/<summary>` en Vista Cliente (`#31`). | Redujo complejidad de estado en React tras revisión del equipo. |
+
+> **Detectado después del merge:** tras integrar el PR `#47`, la revisión encontró que un mismo turno se dibujaba con personajes distintos en Vista Cliente y Vista Cajero (cada vista calculaba el sprite con una regla diferente). Se corrigió con el *hotfix* `92494ea` (`#30`), integrado directamente en `main`; no se cuenta como detección previa al merge.
 
 ### 2.4 Indicador 4 — Tiempo de corrección
 - **Definición ADA-08:** hora/fecha de detección (reporte o fallo de CI) y resolución por issue o PR (observar tendencia, sin meta arbitraria).
@@ -59,12 +61,12 @@ Resultados consolidados del *Plan de comprobación para las próximas tres seman
 | Issue / PR | Problema detectado | Detección (commit / fallo) | Resolución (commit fix) | Tiempo transcurrido |
 | :--- | :--- | :--- | :--- | :---: |
 | PR `#49` (`#31`) | Refactorizar acordeón de turnos activos a `<details>/<summary>` nativo | 2026-11-28 22:56 (`4c17a3f`) | 2026-11-28 23:06 (`f44a658`) | **10 min** |
-| PR `#53` (`#34`) | Aislamiento BD E2E en Windows y arranque Vite sin `pnpm.cmd` | 2026-11-29 23:53 (`47bfd6e`) | 2026-11-30 00:06 (`1400a56`) | **13 min** |
-| PR `#53` (`#34`) | Paquete `WebKitWebDriver` renombrado en Ubuntu 26.04 en CI | 2026-11-29 23:53 (`47bfd6e`) | 2026-11-30 00:14 (`9a3910d`) | **21 min** |
+| PR `#53` (`#34`) | Aislamiento BD E2E en Windows y arranque Vite sin `pnpm.cmd` | 2026-11-29 23:40 (revisión local en Windows del PR `#50`: `spawn EINVAL` y base real sin aislar) | 2026-11-30 00:06 (`1400a56`) | **26 min** |
+| PR `#53` (`#34`) | Paquete `WebKitWebDriver` renombrado en Ubuntu 26.04 en CI | 2026-11-30 00:09 (fallo del job `e2e`, run `46364059712` del PR `#52`) | 2026-11-30 00:14 (`9a3910d`) | **5 min** |
 | PR `#55` (`#36`) | 3 vulnerabilidades `medium` reportadas por `cargo audit` en CI | 2026-11-30 14:56 (`20bdc68`) | 2026-11-30 15:08 (`41940fe`) | **12 min** |
 | PR `#55` (`#36`) | Alineación de `@tauri-apps/api` `2.13.0` con crate `tauri 2.13` tras update de `Cargo.lock` | 2026-11-30 16:20 (`d865f24`) | 2026-11-30 18:08 (`7054e5b`) | **1 h 48 min** |
 
-**Tendencia observada:** la mayoría de los fallos detectados en CI y revisión se corrigieron en **10 a 25 minutos** gracias a los mensajes específicos de Clippy, `cargo audit`, Vitest y los logs de GitHub Actions. El mayor tiempo (`1 h 48 min`) correspondió a un cambio cruzado de versión entre el ecosistema Rust y JS (`tauri` / `@tauri-apps/api`), evidenciando el valor de mantener CI multiplataforma.
+**Tendencia observada:** la mayoría de los fallos detectados en CI y revisión se corrigieron en **5 a 26 minutos** gracias a los mensajes específicos de Clippy, `cargo audit`, Vitest y los logs de GitHub Actions. El mayor tiempo (`1 h 48 min`) correspondió a un cambio cruzado de versión entre el ecosistema Rust y JS (`tauri` / `@tauri-apps/api`), evidenciando el valor de mantener CI multiplataforma.
 
 ### 2.5 Indicador 5 — Uso de IA verificado
 - **Definición ADA-08:** sugerencias adoptadas con prueba o referencia documentada.
@@ -98,4 +100,4 @@ Resultados consolidados del *Plan de comprobación para las próximas tres seman
 | Ayuso Contreras Gael Antonio | `docs/extensiones_ers.md`, `docs/auditoria_seguridad.md`, `docs/revision_final.md` | *[Confirmar fecha]* | Pendiente |
 | Cauich Uicab Daniel Alejandro | `docs/revision_final.md`, `docs/entorno_e2e.md`, indicadores ADA-08 y verificación `RC-07` | 2026-11-30 | Revisado |
 | Cen Santana Cristopher Israel | `README.md`, `docs/extensiones_ers.md`, `docs/trazabilidad.md`, `docs/revision_final.md` | 2026-11-30 | Revisado |
-| Gervacio de la Paz Diego | `docs/trazabilidad.md`, `docs/entorno_e2e.md`, `docs/revision_final.md` | *[Confirmar fecha]* | Pendiente |
+| Gervacio de la Paz Diego | `docs/trazabilidad.md`, `docs/entorno_e2e.md`, `docs/revision_final.md` (secciones 2.3 y 2.4) | 2026-11-30 | Revisado |
