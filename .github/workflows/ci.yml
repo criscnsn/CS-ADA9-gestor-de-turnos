@@ -108,3 +108,29 @@ jobs:
         run: pnpm test:e2e:build
       - name: Ejecutar pruebas E2E bajo Xvfb
         run: xvfb-run -a pnpm test:e2e
+
+  security:
+    name: Auditoría de Seguridad (pnpm audit y cargo audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Instalar dependencias frontend
+        run: pnpm install --frozen-lockfile
+      - name: Auditoría frontend de producción (0 vulnerabilidades)
+        run: pnpm audit --prod
+      - name: Auditoría frontend completa (fallar en high/critical)
+        run: pnpm audit --audit-level=high
+      - name: Instalar cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Auditoría Rust (cargo audit)
+        working-directory: src-tauri
+        run: cargo audit

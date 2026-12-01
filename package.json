@@ -18,7 +18,7 @@
     "test:e2e:web": "wdio run ./e2e/wdio.web.conf.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2",
+    "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-opener": "^2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
